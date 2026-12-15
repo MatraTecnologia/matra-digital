@@ -1,0 +1,8 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import './styles.css';
+import App from './App';
+import { AppProvider } from './ui/ctx';
+import { boot } from './server-client';
+void boot();
+createRoot(document.getElementById('root')!).render(<React.StrictMode><AppProvider><App /></AppProvider></React.StrictMode>);
