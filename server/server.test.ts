@@ -91,4 +91,9 @@ describe('Backend Matra Digital', () => {
     expect((await call('GET', 'cron')).status).toBe(401);
     expect((await call('GET', 'cron', undefined, { authorization: 'Bearer ' + 'c'.repeat(32) })).status).toBe(200);
   });
+  it('painel ao vivo exige sessão e responde sem GA4 configurado', async () => {
+    const r = await call('GET', 'live'); expect(r.status).toBe(200);
+    expect(r.body.ga.configurado).toBe(false); expect(typeof r.body.kiwify.liquido).toBe('number');
+    const saved = cookie; cookie = ''; expect((await call('GET', 'live')).status).toBe(401); cookie = saved;
+  });
 });

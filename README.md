@@ -36,3 +36,14 @@ Deploy: cada push na branch principal publica na Vercel (projeto `matra-digital`
 
 ## Ainda sem conector
 Produção de vídeo (Muse) e publicação orgânica continuam em modo demonstração.
+
+## Ao vivo (estilo Live View)
+
+Tela `#ao-vivo`: globo com visitantes dos últimos 30 min (Google Analytics 4, Data API em tempo real), pedidos de hoje da Kiwify (webhook) e gasto de mídia de hoje da Meta (última sincronização). Atualiza a cada 30 s; o servidor guarda o tempo real por 25 s e as sessões do dia por 5 min para economizar cota.
+
+1. Google Cloud: ative a Google Analytics Data API e crie uma conta de serviço com chave JSON.
+2. GA4 › Administrador › Gerenciamento de acesso da propriedade: adicione o e-mail da conta de serviço como Leitor.
+3. Vercel: `GA4_PROPERTY_IDS` e `GA4_SERVICE_ACCOUNT_JSON` (sensível). Publique de novo.
+4. Funil: envie `begin_checkout` e `purchase` da página de vendas.
+
+Localização: cidade estimada pelo IP no GA4 e cidade/UF informadas no checkout da Kiwify, geocodificadas localmente (GeoNames, CC BY 4.0, `server/geo/cities.json`, gerado por `scripts/build-geo.cjs`). Nome, e-mail, documento e endereço do comprador não são lidos. O Hermes ganhou a ferramenta `ao_vivo`.

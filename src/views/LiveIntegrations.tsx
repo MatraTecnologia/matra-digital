@@ -51,6 +51,17 @@ export function LiveIntegrations() {
         <p className="small muted">Ferramentas: resumo_operacao, campanhas, anuncios, pedidos, alertas_da_regua, criativos_vencedores, registrar_recomendacao, propor_acao, aprovacoes, sincronizar. O Hermes não altera a conta: propostas exigem aprovação no painel.</p>
       </section>
     </div>
+    <section className="panel"><header><h2>Google Analytics 4 (painel Ao vivo)</h2><Ok on={!!st.ga4?.configurada} /></header>
+      <dl className="dl small"><dt>Propriedades</dt><dd>{st.ga4?.propriedades?.length ? st.ga4.propriedades.join(', ') : 'nenhuma (GA4_PROPERTY_IDS)'}</dd>
+        <dt>Conta de serviço</dt><dd>{st.ga4?.contaDeServico ? <code>{st.ga4.contaDeServico}</code> : 'não definida (GA4_SERVICE_ACCOUNT_JSON)'}</dd></dl>
+      <ol className="small" style={{ paddingLeft: 18, margin: '8px 0' }}>
+        <li>No Google Cloud, ative a <b>Google Analytics Data API</b> e crie uma conta de serviço com uma chave JSON.</li>
+        <li>No GA4, em Administrador › Gerenciamento de acesso da propriedade, adicione o e-mail da conta de serviço como <b>Leitor</b>.</li>
+        <li>Na Vercel, defina <code>GA4_PROPERTY_IDS</code> (ID numérico da propriedade; várias separadas por vírgula) e <code>GA4_SERVICE_ACCOUNT_JSON</code> (o JSON da chave, marcado como sensível). Publique de novo.</li>
+        <li>Para o funil, envie os eventos <code>begin_checkout</code> e <code>purchase</code> da página de vendas.</li>
+      </ol>
+      <Btn sm disabled={!st.ga4?.configurada || once.busy} onClick={() => once.run(async () => { try { const r = await api('live'); toast(r.gaErro ? `GA4: ${r.gaErro}` : r.ga?.errors?.length ? `GA4: ${r.ga.errors[0]}` : `GA4 respondeu: ${r.ga.activeUsers} visitante(s) agora`, r.gaErro || r.ga?.errors?.length ? 'warn' : 'ok'); } catch (e: any) { toast(e.message, 'warn'); } })}>Testar leitura do GA4</Btn>
+    </section>
     <CampaignSettings />
     <ProductSettings />
     <section className="panel"><h2>Execuções recentes</h2><div className="tw" style={{ marginTop: 8 }}><table><thead><tr><th>Fonte</th><th>Início</th><th>Situação</th><th>Detalhe</th></tr></thead><tbody>{(st.execucoes ?? []).map((r: any, i: number) => <tr key={i}><td>{r.source}</td><td className="small">{when(r.started_at)}</td><td>{r.ok == null ? <Badge>Rodando</Badge> : r.ok ? <Badge tone="pos">Ok</Badge> : <Badge tone="neg">Falhou</Badge>}</td><td className="small" style={{ maxWidth: 420, overflowWrap: 'anywhere' }}>{r.detail}</td></tr>)}</tbody></table></div></section>

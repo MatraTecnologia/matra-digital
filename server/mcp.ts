@@ -13,6 +13,7 @@ import { buildReal, setReal, setActive, ds } from '../src/data/dataset';
 import { totals, campaignRows, adRows, comp, simRecs, ordersInScope } from '../src/lib/analytics';
 import { windowRange, BAND_LABEL, netTotal } from '../src/lib/hermes';
 import { proposeAction, syncAll } from './router';
+import { liveSnapshot } from './live';
 
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const reais = (c: number | null | undefined) => (c == null ? null : Math.round(c) / 100);
@@ -25,6 +26,15 @@ async function realWindow(dias: number) {
   return { ...windowRange(d.end, Math.max(1, Math.min(90, dias))), dsid: d.id };
 }
 const TOOLS: Tool[] = [
+  { name: 'ao_vivo', description: 'Painel ao vivo de hoje (fuso America/Sao_Paulo): visitantes nos últimos 30 min e sessões do dia (Google Analytics 4, se conectado), receita líquida e pedidos aprovados de hoje (Kiwify), gasto de mídia de hoje até a última sincronização (Meta), saldo após mídia, conversão e principais locais e páginas.',
+    inputSchema: { type: 'object', properties: {} },
+    run: async () => {
+      const s = await liveSnapshot(); const ga = s.ga.configurado === true ? s.ga : null;
+      return { agora: s.agora, receita_liquida_hoje: reais(s.kiwify.liquido), pedidos_aprovados: s.kiwify.aprovados, order_bumps: s.kiwify.bumps, pendentes: s.kiwify.pendentes, reembolsos: s.kiwify.reembolsos,
+        por_canal: s.kiwify.porCanal.map(c => ({ canal: c.canal, pedidos: c.pedidos, receita: reais(c.liquido) })), gasto_midia_hoje: reais(s.meta.gastoHoje), meta_sincronizada_em: s.meta.ultimaSync, saldo_apos_midia: reais(s.kiwify.liquido - s.meta.gastoHoje),
+        ga4: ga ? { visitantes_agora: ga.activeUsers, sessoes_hoje: ga.today?.sessions ?? null, conversao_do_dia: ga.today?.sessions ? Math.round((s.kiwify.aprovados / ga.today.sessions) * 10000) / 10000 : null, cidades: ga.cities.slice(0, 5), paginas: ga.pages.slice(0, 5), eventos_30min: ga.events, origens_hoje: ga.today?.sources.slice(0, 5) ?? [], erros: ga.errors } : { conectado: false, erro: s.gaErro },
+        aviso: 'Gasto de mídia de hoje reflete a última sincronização da Meta; saldo após mídia não é lucro líquido.' };
+    } },
   { name: 'resumo_operacao', description: 'Resumo da Matra Digital em uma janela de dias completos (fuso America/Sao_Paulo): receita líquida total, gasto efetivo, ROAS líquido pago, faixa da régua v1.0, compensação entre campanhas e receita sem origem. Valores em reais.',
     inputSchema: { type: 'object', properties: { dias: { type: 'integer', minimum: 1, maximum: 90, default: 7 } } },
     run: async a => {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Layers, Clapperboard, Megaphone, Wallet, Bot, Settings, PanelLeftClose, PanelLeftOpen, Plus, ListChecks, Menu, ArrowLeft, SlidersHorizontal, MoreHorizontal } from 'lucide-react';
+import { LayoutDashboard, Layers, Clapperboard, Megaphone, Wallet, Bot, Settings, PanelLeftClose, PanelLeftOpen, Plus, ListChecks, Menu, ArrowLeft, Radio, SlidersHorizontal, MoreHorizontal } from 'lucide-react';
 import { useApp, View, Filters, presetRange, dataDefault } from './ui/ctx';
 import { Btn, Drawer, Badge } from './ui/kit';
 import { useStore } from './store';
@@ -7,6 +7,7 @@ import { ds, isData, setActive } from './data/dataset';
 import { useServer } from './server-client';
 import { INFORMED_PRODUCTS, INFORMED_SYNC } from './data/informed';
 import Overview from './views/Overview';
+import Live from './views/Live';
 import Operations from './views/Operations';
 import Wizard from './views/Wizard';
 import Content from './views/Content';
@@ -19,6 +20,7 @@ import { logout } from './server-client';
 
 const NAV: { view: View; label: string; sub?: string; icon: React.ElementType; sec?: string }[] = [
   { view: 'visao-geral', label: 'Visão geral', icon: LayoutDashboard },
+  { view: 'ao-vivo', label: 'Ao vivo', sub: 'Mapa, visitantes e vendas agora', icon: Radio },
   { view: 'operacoes', label: 'Operações', sub: 'Nichos, páginas, produtos e funis', icon: Layers },
   { view: 'conteudo', label: 'Conteúdo', sub: 'Estúdio, biblioteca e calendário', icon: Clapperboard },
   { view: 'trafego', label: 'Tráfego', sub: 'Campanhas, conjuntos e criativos', icon: Megaphone },
@@ -26,7 +28,7 @@ const NAV: { view: View; label: string; sub?: string; icon: React.ElementType; s
   { view: 'hermes', label: 'Hermes', sub: 'Recomendações e aprovações', icon: Bot },
   { view: 'configuracoes', label: 'Configurações', sub: 'Equipe, metas e integrações', icon: Settings },
 ];
-const TITLES: Record<View, string> = { 'visao-geral': 'Visão geral', operacoes: 'Operações', 'nova-operacao': 'Criar operação', conteudo: 'Conteúdo', trafego: 'Tráfego', vendas: 'Vendas e financeiro', hermes: 'Hermes', configuracoes: 'Configurações' };
+const TITLES: Record<View, string> = { 'visao-geral': 'Visão geral', 'ao-vivo': 'Ao vivo', operacoes: 'Operações', 'nova-operacao': 'Criar operação', conteudo: 'Conteúdo', trafego: 'Tráfego', vendas: 'Vendas e financeiro', hermes: 'Hermes', configuracoes: 'Configurações' };
 const FILTERED: View[] = ['visao-geral', 'trafego', 'vendas'];
 
 class Boundary extends React.Component<{ children: React.ReactNode; k: string }, { err: string | null }> {
@@ -80,6 +82,7 @@ function Shell() {
       {FILTERED.includes(view) && <div className="desk-filters"><FilterBar /></div>}
       <main className="content" id="conteudo-principal"><Boundary k={view + JSON.stringify(useApp().filters) + JSON.stringify(useApp().params)}>
         {view === 'visao-geral' && <Overview />}
+        {view === 'ao-vivo' && <Live />}
         {view === 'operacoes' && <Operations />}
         {view === 'nova-operacao' && <Wizard />}
         {view === 'conteudo' && <Content />}
@@ -90,7 +93,7 @@ function Shell() {
       </Boundary></main>
     </div>
     <nav className="mobnav" aria-label="Navegação compacta">
-      {NAV.slice(0, 4).map(n => <button key={n.view} aria-current={view === n.view ? 'page' : undefined} onClick={() => nav(n.view)}><n.icon size={20} />{n.label.split(' ')[0]}</button>)}
+      {NAV.slice(0, 4).map(n => <button key={n.view} aria-current={view === n.view ? 'page' : undefined} onClick={() => nav(n.view)}><n.icon size={20} />{n.view === 'ao-vivo' ? 'Ao vivo' : n.label.split(' ')[0]}</button>)}
       <button onClick={() => setSideOpen(true)}><MoreHorizontal size={20} />Mais</button>
     </nav>
     <Drawer open={filtOpen} title="Filtros" onClose={() => setFiltOpen(false)}><FilterBar stacked /></Drawer>

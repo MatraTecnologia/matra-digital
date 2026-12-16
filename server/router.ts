@@ -6,6 +6,8 @@ import { kiwifyConfigured, syncSales, handleWebhook, registerWebhook } from './k
 import { metaConfigured, metaWriteEnabled, syncInsights, executeAction } from './meta';
 import { loadRealInput } from './data';
 import { handleMcp } from './mcp';
+import { liveSnapshot } from './live';
+import { gaConfigured, gaProperties, gaCreds } from './ga4';
 import { getSecret, rotateSecret, secretFromEnv } from './secrets';
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
@@ -91,6 +93,7 @@ const routes: Record<string, Handler> = {
     if (!r.length) throw new HttpError(409, 'Versão desatualizada');
     return json({ version: r[0].version });
   },
+  'GET live': async req => { await requireUser(req); return json(await liveSnapshot()); },
   'GET data': async req => { await requireUser(req); return json(await loadRealInput(120)); },
   'POST sync': async req => {
     const me = await requireUser(req); const b = await body(req).catch(() => ({} as any));
@@ -113,6 +116,7 @@ const routes: Record<string, Handler> = {
     return json({
       kiwify: { configurada: kiwifyConfigured(), webhookToken: true, webhook: wh, ultima: kLast, unidade: process.env.KIWIFY_AMOUNT_UNIT === 'reais' ? 'reais' : 'centavos', webhookUrl: `${o}/api/webhooks/kiwify` },
       meta: { configurada: metaConfigured(), escrita: metaWriteEnabled(), ultima: mLast, versao: process.env.META_API_VERSION || 'v26.0', contas: (process.env.META_AD_ACCOUNT_IDS ?? '').split(',').filter(Boolean).length },
+      ga4: { configurada: gaConfigured(), propriedades: gaProperties(), contaDeServico: gaCreds()?.client_email ?? null },
       hermes: { configurado: true, url: `${o}/api/mcp`, tokenNaVercel: secretFromEnv('HERMES_MCP_TOKEN') },
       cron: !!process.env.CRON_SECRET, contagens: counts, amostra: sample, execucoes: runs,
     });

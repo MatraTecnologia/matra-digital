@@ -40,6 +40,7 @@ export type NormOrder = {
   order_id: string; parent_order_id: string | null; status: string; product_id: string | null; product_name: string | null;
   created_at: string | null; approved_at: string | null; refunded_at: string | null; net_cents: number | null; gross_cents: number | null; fee_cents: number | null;
   payment_method: string | null; utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; utm_content: string | null; utm_term: string | null; src: string | null; sck: string | null;
+  buyer_city: string | null; buyer_state: string | null; buyer_country: string | null;
 };
 /** Aceita o item de /sales (API) ou o corpo do webhook. Dados pessoais do comprador não são copiados para colunas. */
 export function normalizeSale(s: any): NormOrder | null {
@@ -49,28 +50,33 @@ export function normalizeSale(s: any): NormOrder | null {
   const com = s.Commissions ?? {};
   const net = cents(s.net_amount ?? pay.net_amount ?? com.my_commission);
   const gross = cents(pay.charge_amount ?? com.charge_amount ?? s.charge_amount);
+  // Só a localização aproximada do comprador (cidade, UF, país) para o mapa ao vivo; nome, e-mail, documento e endereço não são lidos.
+  const cu = s.customer ?? s.Customer ?? {}; const ad = cu.address ?? {};
+  const loc = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
   return {
     order_id: String(id), parent_order_id: s.parent_order_id ?? s.parent_order ?? null, status: String(s.status ?? s.order_status ?? 'desconhecido'),
     product_id: s.product?.id ?? s.Product?.product_id ?? null, product_name: s.product?.name ?? s.Product?.product_name ?? null,
     created_at: ts(s.created_at), approved_at: ts(s.approved_date), refunded_at: ts(s.refunded_at),
     net_cents: net, gross_cents: gross, fee_cents: gross != null && net != null ? gross - net : null, payment_method: s.payment_method ?? null,
     utm_source: t.utm_source ?? null, utm_medium: t.utm_medium ?? null, utm_campaign: t.utm_campaign ?? null, utm_content: t.utm_content ?? null, utm_term: t.utm_term ?? null, src: t.src ?? null, sck: t.sck ?? null,
+    buyer_city: loc(ad.city ?? cu.city, 80), buyer_state: loc(ad.state ?? cu.state, 40), buyer_country: loc(cu.country ?? ad.country, 40),
   };
 }
 /** Remove dados pessoais antes de guardar o bruto. */
 function scrub(s: any) { const c = structuredClone(s ?? {}); delete c.customer; delete c.Customer; delete c.card_last_digits; delete c.card_last4digits; if (c.affiliate_commission) delete c.affiliate_commission.email; return c; }
 
 export async function upsertOrder(o: NormOrder, source: 'api' | 'webhook', raw: any) {
-  await db()(`insert into orders (order_id, parent_order_id, status, product_id, product_name, created_at, approved_at, refunded_at, net_cents, gross_cents, fee_cents, payment_method, utm_source, utm_medium, utm_campaign, utm_content, utm_term, src, sck, source, raw, updated_at)
-    values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21, now())
+  await db()(`insert into orders (order_id, parent_order_id, status, product_id, product_name, created_at, approved_at, refunded_at, net_cents, gross_cents, fee_cents, payment_method, utm_source, utm_medium, utm_campaign, utm_content, utm_term, src, sck, source, raw, buyer_city, buyer_state, buyer_country, updated_at)
+    values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24, now())
     on conflict (order_id) do update set parent_order_id = coalesce(excluded.parent_order_id, orders.parent_order_id), status = excluded.status,
       product_id = coalesce(excluded.product_id, orders.product_id), product_name = coalesce(excluded.product_name, orders.product_name),
       created_at = coalesce(orders.created_at, excluded.created_at), approved_at = coalesce(excluded.approved_at, orders.approved_at), refunded_at = coalesce(excluded.refunded_at, orders.refunded_at),
       net_cents = coalesce(excluded.net_cents, orders.net_cents), gross_cents = coalesce(excluded.gross_cents, orders.gross_cents), fee_cents = coalesce(excluded.fee_cents, orders.fee_cents),
       payment_method = coalesce(excluded.payment_method, orders.payment_method), utm_source = coalesce(excluded.utm_source, orders.utm_source), utm_medium = coalesce(excluded.utm_medium, orders.utm_medium),
       utm_campaign = coalesce(excluded.utm_campaign, orders.utm_campaign), utm_content = coalesce(excluded.utm_content, orders.utm_content), utm_term = coalesce(excluded.utm_term, orders.utm_term),
-      src = coalesce(excluded.src, orders.src), sck = coalesce(excluded.sck, orders.sck), source = case when excluded.source = 'api' then 'api' else orders.source end, raw = excluded.raw, updated_at = now()`,
-    [o.order_id, o.parent_order_id, o.status, o.product_id, o.product_name, o.created_at, o.approved_at, o.refunded_at, o.net_cents, o.gross_cents, o.fee_cents, o.payment_method, o.utm_source, o.utm_medium, o.utm_campaign, o.utm_content, o.utm_term, o.src, o.sck, source, JSON.stringify(scrub(raw))]);
+      src = coalesce(excluded.src, orders.src), sck = coalesce(excluded.sck, orders.sck), source = case when excluded.source = 'api' then 'api' else orders.source end, raw = excluded.raw,
+      buyer_city = coalesce(excluded.buyer_city, orders.buyer_city), buyer_state = coalesce(excluded.buyer_state, orders.buyer_state), buyer_country = coalesce(excluded.buyer_country, orders.buyer_country), updated_at = now()`,
+    [o.order_id, o.parent_order_id, o.status, o.product_id, o.product_name, o.created_at, o.approved_at, o.refunded_at, o.net_cents, o.gross_cents, o.fee_cents, o.payment_method, o.utm_source, o.utm_medium, o.utm_campaign, o.utm_content, o.utm_term, o.src, o.sck, source, JSON.stringify(scrub(raw)), o.buyer_city, o.buyer_state, o.buyer_country]);
   if (o.product_id) await db()('insert into products (id, name) values ($1, $2) on conflict (id) do update set name = coalesce(excluded.name, products.name), updated_at = now()', [o.product_id, o.product_name ?? o.product_id]);
 }
 

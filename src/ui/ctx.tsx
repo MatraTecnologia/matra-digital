@@ -8,8 +8,8 @@ export type Base = 'informados' | 'simulacao' | 'reais';
 export type Canal = 'todos' | 'pago' | 'organico' | 'desconhecida';
 export type Filters = { base: Base; preset: string; from: string | null; to: string | null; nicho: string; pageId: string; productId: string; canal: Canal; comparar: boolean };
 export type Params = { campaignId?: string; adId?: string; productId?: string; opId?: string; tab?: string; contentId?: string; recId?: string; kpi?: string };
-export type View = 'visao-geral' | 'operacoes' | 'nova-operacao' | 'conteudo' | 'trafego' | 'vendas' | 'hermes' | 'configuracoes';
-export const VIEWS: View[] = ['visao-geral', 'operacoes', 'nova-operacao', 'conteudo', 'trafego', 'vendas', 'hermes', 'configuracoes'];
+export type View = 'visao-geral' | 'ao-vivo' | 'operacoes' | 'nova-operacao' | 'conteudo' | 'trafego' | 'vendas' | 'hermes' | 'configuracoes';
+export const VIEWS: View[] = ['visao-geral', 'ao-vivo', 'operacoes', 'nova-operacao', 'conteudo', 'trafego', 'vendas', 'hermes', 'configuracoes'];
 
 export function presetRange(p: string): { from: string | null; to: string | null } {
   const end = ds().end;
