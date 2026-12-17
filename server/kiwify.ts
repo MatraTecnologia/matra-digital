@@ -92,7 +92,8 @@ export async function testKiwify() {
 }
 /** Busca vendas por janela (máx. 90 dias por chamada) e grava. Idempotente por order_id. */
 export async function syncSales(days = 7) {
-  const end = new Date(); const start = new Date(Date.now() - Math.min(days, 90) * 864e5);
+  // end_date da Kiwify não inclui o próprio dia: pede até amanhã para trazer as vendas de hoje.
+  const end = new Date(Date.now() + 864e5); const start = new Date(Date.now() - Math.min(days, 89) * 864e5);
   let page = 1, total = 0, pages = 0;
   for (; pages < 50; pages++, page++) {
     const qs = new URLSearchParams({ start_date: day(start), end_date: day(end), page_size: '100', page_number: String(page), view_full_sale_details: 'true' });

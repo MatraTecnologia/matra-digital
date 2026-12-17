@@ -5556,8 +5556,8 @@ async function testKiwify() {
   return { vendas30d: Number(j.pagination?.count ?? (j.data ?? j.sales ?? []).length) };
 }
 async function syncSales(days = 7) {
-  const end = /* @__PURE__ */ new Date();
-  const start = new Date(Date.now() - Math.min(days, 90) * 864e5);
+  const end = new Date(Date.now() + 864e5);
+  const start = new Date(Date.now() - Math.min(days, 89) * 864e5);
   let page = 1, total = 0, pages = 0;
   for (; pages < 50; pages++, page++) {
     const qs = new URLSearchParams({ start_date: day(start), end_date: day(end), page_size: "100", page_number: String(page), view_full_sale_details: "true" });
