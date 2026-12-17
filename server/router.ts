@@ -97,7 +97,7 @@ const routes: Record<string, Handler> = {
     if (!r.length) throw new HttpError(409, 'Versão desatualizada');
     return json({ version: r[0].version });
   },
-  'GET live': async req => { await requireUser(req); return json(await liveSnapshot()); },
+  'GET live': async req => { await requireUser(req); return json(await liveSnapshot(new Date(), { refresh: true })); },
   'GET data': async req => { await requireUser(req); return json(await loadRealInput(120)); },
   'POST sync': async req => {
     const me = await requireUser(req); const b = await body(req).catch(() => ({} as any));

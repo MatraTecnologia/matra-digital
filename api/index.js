@@ -5492,8 +5492,9 @@ function normalizeSale(s) {
   const t = s.tracking ?? s.TrackingParameters ?? {};
   const pay = s.payment ?? {};
   const com = s.Commissions ?? {};
-  const net = cents(s.net_amount ?? pay.net_amount ?? com.my_commission);
+  const net = cents(pay.net_amount ?? com.my_commission ?? s.net_amount);
   const gross = cents(pay.charge_amount ?? com.charge_amount ?? s.charge_amount);
+  const fee = cents(pay.fee);
   const cu = s.customer ?? s.Customer ?? {};
   const ad2 = cu.address ?? {};
   const loc = (v2, max) => typeof v2 === "string" && v2.trim() ? v2.trim().slice(0, max) : null;
@@ -5508,7 +5509,7 @@ function normalizeSale(s) {
     refunded_at: ts(s.refunded_at),
     net_cents: net,
     gross_cents: gross,
-    fee_cents: gross != null && net != null ? gross - net : null,
+    fee_cents: fee ?? (gross != null && net != null ? gross - net : null),
     payment_method: s.payment_method ?? null,
     utm_source: t.utm_source ?? null,
     utm_medium: t.utm_medium ?? null,
@@ -5559,7 +5560,7 @@ async function syncSales(days = 7) {
   const start = new Date(Date.now() - Math.min(days, 90) * 864e5);
   let page = 1, total = 0, pages = 0;
   for (; pages < 50; pages++, page++) {
-    const qs = new URLSearchParams({ start_date: day(start), end_date: day(end), page_size: "100", page_number: String(page) });
+    const qs = new URLSearchParams({ start_date: day(start), end_date: day(end), page_size: "100", page_number: String(page), view_full_sale_details: "true" });
     const j = await kfetch(`/sales?${qs}`);
     const rows2 = j.data ?? j.sales ?? j.results ?? [];
     for (const s of rows2) {
@@ -6594,7 +6595,25 @@ async function gaCached() {
   if (!data.errors.length || !hit) await kvSet("ga4_live", { at: now, data });
   return { ...data, at: new Date(now).toISOString(), cached: false };
 }
-async function liveSnapshot(now = /* @__PURE__ */ new Date()) {
+var REFRESH = { kiwify: 10 * 6e4, meta: 15 * 6e4 };
+async function throttled(k, fn) {
+  const last = await kvGet(`live_refresh:${k}`);
+  if (last && Date.now() - last.at < REFRESH[k]) return;
+  await kvSet(`live_refresh:${k}`, { at: Date.now() });
+  try {
+    await fn();
+  } catch (e) {
+    console.error("[live]", k, e?.message);
+  }
+}
+async function refreshIfStale() {
+  const jobs = [];
+  if (kiwifyConfigured()) jobs.push(throttled("kiwify", () => runSync("kiwify", () => syncSales(1))));
+  if (metaConfigured()) jobs.push(throttled("meta", () => runSync("meta", () => syncInsights(1))));
+  await Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, 2e4))]);
+}
+async function liveSnapshot(now = /* @__PURE__ */ new Date(), opts = {}) {
+  if (opts.refresh) await refreshIfStale();
   const since = spDayStart(now), today = spDate(now.toISOString());
   const [rows2, spend, metaLast, kLast] = await Promise.all([
     db()(`select order_id, parent_order_id, status, product_name, payment_method, created_at, approved_at, net_cents, utm_source, utm_medium, utm_content, buyer_city, buyer_state, buyer_country
@@ -7080,7 +7099,7 @@ var routes = {
   },
   "GET live": async (req) => {
     await requireUser(req);
-    return json(await liveSnapshot());
+    return json(await liveSnapshot(/* @__PURE__ */ new Date(), { refresh: true }));
   },
   "GET data": async (req) => {
     await requireUser(req);

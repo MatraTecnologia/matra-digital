@@ -48,8 +48,10 @@ export function normalizeSale(s: any): NormOrder | null {
   const t = s.tracking ?? s.TrackingParameters ?? {};
   const pay = s.payment ?? {};
   const com = s.Commissions ?? {};
-  const net = cents(s.net_amount ?? pay.net_amount ?? com.my_commission);
+  // Na listagem da API o net_amount do topo pode vir 0 enquanto payment.net_amount traz o valor: o detalhado vale mais.
+  const net = cents(pay.net_amount ?? com.my_commission ?? s.net_amount);
   const gross = cents(pay.charge_amount ?? com.charge_amount ?? s.charge_amount);
+  const fee = cents(pay.fee);
   // Só a localização aproximada do comprador (cidade, UF, país) para o mapa ao vivo; nome, e-mail, documento e endereço não são lidos.
   const cu = s.customer ?? s.Customer ?? {}; const ad = cu.address ?? {};
   const loc = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
@@ -57,7 +59,7 @@ export function normalizeSale(s: any): NormOrder | null {
     order_id: String(id), parent_order_id: s.parent_order_id ?? s.parent_order ?? null, status: String(s.status ?? s.order_status ?? 'desconhecido'),
     product_id: s.product?.id ?? s.Product?.product_id ?? null, product_name: s.product?.name ?? s.Product?.product_name ?? null,
     created_at: ts(s.created_at), approved_at: ts(s.approved_date), refunded_at: ts(s.refunded_at),
-    net_cents: net, gross_cents: gross, fee_cents: gross != null && net != null ? gross - net : null, payment_method: s.payment_method ?? null,
+    net_cents: net, gross_cents: gross, fee_cents: fee ?? (gross != null && net != null ? gross - net : null), payment_method: s.payment_method ?? null,
     utm_source: t.utm_source ?? null, utm_medium: t.utm_medium ?? null, utm_campaign: t.utm_campaign ?? null, utm_content: t.utm_content ?? null, utm_term: t.utm_term ?? null, src: t.src ?? null, sck: t.sck ?? null,
     buyer_city: loc(ad.city ?? cu.city, 80), buyer_state: loc(ad.state ?? cu.state, 40), buyer_country: loc(cu.country ?? ad.country, 40),
   };
@@ -93,7 +95,7 @@ export async function syncSales(days = 7) {
   const end = new Date(); const start = new Date(Date.now() - Math.min(days, 90) * 864e5);
   let page = 1, total = 0, pages = 0;
   for (; pages < 50; pages++, page++) {
-    const qs = new URLSearchParams({ start_date: day(start), end_date: day(end), page_size: '100', page_number: String(page) });
+    const qs = new URLSearchParams({ start_date: day(start), end_date: day(end), page_size: '100', page_number: String(page), view_full_sale_details: 'true' });
     const j = await kfetch(`/sales?${qs}`);
     const rows: any[] = j.data ?? j.sales ?? j.results ?? [];
     for (const s of rows) { const o = normalizeSale(s); if (o) { await upsertOrder(o, 'api', s); total++; } }

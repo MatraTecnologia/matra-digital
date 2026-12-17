@@ -1,5 +1,7 @@
 // Painel ao vivo: visitantes do GA4 (tempo real), pedidos de hoje da Kiwify e gasto de mídia de hoje da Meta.
-import { db, kvGet, kvSet } from './db';
+import { db, kvGet, kvSet, runSync } from './db';
+import { kiwifyConfigured, syncSales } from './kiwify';
+import { metaConfigured, syncInsights } from './meta';
 import { gaConfigured, gaLive, gaProperties, type GaLive } from './ga4';
 import { geocodeBuyer } from './geo';
 import { spDate, mapStatus } from '../src/data/dataset';
@@ -30,7 +32,23 @@ async function gaCached(): Promise<(GaLive & { at: string; cached: boolean }) | 
   return { ...data, at: new Date(now).toISOString(), cached: false };
 }
 
-export async function liveSnapshot(now = new Date()): Promise<LiveSnapshot> {
+/** Mantém o dia atualizado enquanto alguém olha o painel: Kiwify a cada 10 min (além do webhook) e mídia da Meta a cada 15 min. */
+const REFRESH = { kiwify: 10 * 60_000, meta: 15 * 60_000 };
+async function throttled(k: keyof typeof REFRESH, fn: () => Promise<unknown>) {
+  const last = await kvGet<{ at: number }>(`live_refresh:${k}`);
+  if (last && Date.now() - last.at < REFRESH[k]) return;
+  await kvSet(`live_refresh:${k}`, { at: Date.now() });
+  try { await fn(); } catch (e: any) { console.error('[live]', k, e?.message); }
+}
+export async function refreshIfStale() {
+  const jobs: Promise<unknown>[] = [];
+  if (kiwifyConfigured()) jobs.push(throttled('kiwify', () => runSync('kiwify', () => syncSales(1))));
+  if (metaConfigured()) jobs.push(throttled('meta', () => runSync('meta', () => syncInsights(1))));
+  await Promise.race([Promise.allSettled(jobs), new Promise(r => setTimeout(r, 20_000))]);
+}
+
+export async function liveSnapshot(now = new Date(), opts: { refresh?: boolean } = {}): Promise<LiveSnapshot> {
+  if (opts.refresh) await refreshIfStale();
   const since = spDayStart(now), today = spDate(now.toISOString());
   const [rows, spend, metaLast, kLast] = await Promise.all([
     db()(`select order_id, parent_order_id, status, product_name, payment_method, created_at, approved_at, net_cents, utm_source, utm_medium, utm_content, buyer_city, buyer_state, buyer_country
