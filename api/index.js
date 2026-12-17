@@ -6572,7 +6572,7 @@ async function gaLive(f = fetch, opts = {}) {
 }
 
 // server/live.ts
-var LIVE_TTL = 25e3;
+var LIVE_TTL = 2e4;
 var TODAY_TTL = 5 * 6e4;
 var spDayStart = (now = /* @__PURE__ */ new Date()) => (/* @__PURE__ */ new Date(`${spDate(now.toISOString())}T00:00:00-03:00`)).toISOString();
 var ORGANIC = ["instagram", "ig", "tiktok", "bio", "organico", "org\xE2nico", "youtube", "stories"];
@@ -6595,7 +6595,7 @@ async function gaCached() {
   if (!data.errors.length || !hit) await kvSet("ga4_live", { at: now, data });
   return { ...data, at: new Date(now).toISOString(), cached: false };
 }
-var REFRESH = { kiwify: 10 * 6e4, meta: 15 * 6e4 };
+var REFRESH = { kiwify: 6e4, meta: 5 * 6e4 };
 async function throttled(k, fn) {
   const last = await kvGet(`live_refresh:${k}`);
   if (last && Date.now() - last.at < REFRESH[k]) return;
@@ -6674,6 +6674,59 @@ async function liveSnapshot(now = /* @__PURE__ */ new Date(), opts = {}) {
     ga: ga2 ? { ...ga2, configurado: true } : { configurado: false, propriedades: gaProperties().length },
     gaErro
   };
+}
+async function fingerprint(since) {
+  const [r] = await db()(`select (select count(*)::int from orders where coalesce(approved_at, created_at) >= $1) as n,
+    (select max(updated_at) from orders) as m, (select updated_at from kv where k = 'meta_last_sync') as meta, (select updated_at from kv where k = 'ga4_live') as ga`, [since]);
+  return JSON.stringify(r);
+}
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function liveStream(req, opts = {}) {
+  const enc = new TextEncoder();
+  const maxMs = opts.maxMs ?? 5e4, tickMs = opts.tickMs ?? 1e3;
+  let closed = false;
+  const stream = new ReadableStream({
+    async start(ctl) {
+      const send = (ev, data) => {
+        if (!closed) ctl.enqueue(enc.encode(`event: ${ev}
+data: ${JSON.stringify(data)}
+
+`));
+      };
+      req.signal?.addEventListener("abort", () => {
+        closed = true;
+      });
+      ctl.enqueue(enc.encode("retry: 1000\n\n"));
+      const t0 = Date.now();
+      let last = "", lastFull = 0;
+      try {
+        while (!closed && Date.now() - t0 < maxMs) {
+          const now = /* @__PURE__ */ new Date();
+          const fp = await fingerprint(spDayStart(now));
+          if (fp !== last || Date.now() - lastFull >= LIVE_TTL) {
+            last = fp;
+            lastFull = Date.now();
+            send("snapshot", await liveSnapshot(now));
+          } else send("tick", { agora: now.toISOString() });
+          void refreshIfStale();
+          await sleep(tickMs);
+        }
+      } catch (e) {
+        send("erro", { erro: e?.message ?? "erro" });
+      }
+      if (!closed) {
+        closed = true;
+        try {
+          ctl.close();
+        } catch {
+        }
+      }
+    },
+    cancel() {
+      closed = true;
+    }
+  });
+  return new Response(stream, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" } });
 }
 
 // server/mcp.ts
@@ -7096,6 +7149,10 @@ var routes = {
     const r = await db()("update app_state set doc = $1, version = version + 1, updated_at = now(), updated_by = $3 where id = 1 and version = $2 returning version", [raw, b2.version, me.name]);
     if (!r.length) throw new HttpError(409, "Vers\xE3o desatualizada");
     return json({ version: r[0].version });
+  },
+  "GET live/stream": async (req) => {
+    await requireUser(req);
+    return liveStream(req);
   },
   "GET live": async (req) => {
     await requireUser(req);

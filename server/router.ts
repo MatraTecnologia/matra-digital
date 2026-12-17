@@ -6,7 +6,7 @@ import { kiwifyConfigured, syncSales, handleWebhook, registerWebhook } from './k
 import { metaConfigured, metaWriteEnabled, syncInsights, executeAction } from './meta';
 import { loadRealInput } from './data';
 import { handleMcp } from './mcp';
-import { liveSnapshot } from './live';
+import { liveSnapshot, liveStream } from './live';
 import { gaConfigured, gaProperties, gaCreds } from './ga4';
 import { getSecret, rotateSecret, secretFromEnv } from './secrets';
 import { applyCreds, credsStatus, saveCreds } from './creds';
@@ -97,6 +97,7 @@ const routes: Record<string, Handler> = {
     if (!r.length) throw new HttpError(409, 'Versão desatualizada');
     return json({ version: r[0].version });
   },
+  'GET live/stream': async req => { await requireUser(req); return liveStream(req); },
   'GET live': async req => { await requireUser(req); return json(await liveSnapshot(new Date(), { refresh: true })); },
   'GET data': async req => { await requireUser(req); return json(await loadRealInput(120)); },
   'POST sync': async req => {

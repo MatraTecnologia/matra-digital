@@ -7,7 +7,7 @@ import { geocodeBuyer } from './geo';
 import { spDate, mapStatus } from '../src/data/dataset';
 import type { LiveSnapshot, LiveOrder } from '../src/lib/live';
 
-const LIVE_TTL = 25_000, TODAY_TTL = 5 * 60_000;
+const LIVE_TTL = 20_000, TODAY_TTL = 5 * 60_000;
 /** Início do dia de hoje em São Paulo, em ISO (UTC). São Paulo não tem horário de verão desde 2019: UTC−3. */
 export const spDayStart = (now = new Date()) => new Date(`${spDate(now.toISOString())}T00:00:00-03:00`).toISOString();
 const ORGANIC = ['instagram', 'ig', 'tiktok', 'bio', 'organico', 'orgânico', 'youtube', 'stories'];
@@ -32,8 +32,8 @@ async function gaCached(): Promise<(GaLive & { at: string; cached: boolean }) | 
   return { ...data, at: new Date(now).toISOString(), cached: false };
 }
 
-/** Mantém o dia atualizado enquanto alguém olha o painel: Kiwify a cada 10 min (além do webhook) e mídia da Meta a cada 15 min. */
-const REFRESH = { kiwify: 10 * 60_000, meta: 15 * 60_000 };
+/** Mantém o dia atualizado enquanto alguém olha o painel: Kiwify a cada 1 min (além do webhook, que é instantâneo) e mídia da Meta a cada 5 min. */
+const REFRESH = { kiwify: 60_000, meta: 5 * 60_000 };
 async function throttled(k: keyof typeof REFRESH, fn: () => Promise<unknown>) {
   const last = await kvGet<{ at: number }>(`live_refresh:${k}`);
   if (last && Date.now() - last.at < REFRESH[k]) return;
@@ -80,4 +80,38 @@ export async function liveSnapshot(now = new Date(), opts: { refresh?: boolean }
     ga: ga ? { ...ga, configurado: true as const } : { configurado: false as const, propriedades: gaProperties().length },
     gaErro,
   };
+}
+
+/** Assinatura barata do que mudou: pedidos de hoje, última leitura da Meta e do GA4. */
+async function fingerprint(since: string) {
+  const [r] = await db()(`select (select count(*)::int from orders where coalesce(approved_at, created_at) >= $1) as n,
+    (select max(updated_at) from orders) as m, (select updated_at from kv where k = 'meta_last_sync') as meta, (select updated_at from kv where k = 'ga4_live') as ga`, [since]);
+  return JSON.stringify(r);
+}
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+/** Fluxo contínuo (Server-Sent Events): confere o banco a cada segundo e empurra o painel quando algo muda.
+ *  Fecha sozinho antes do limite da função; o navegador reconecta em 1 s. */
+export function liveStream(req: Request, opts: { maxMs?: number; tickMs?: number } = {}): Response {
+  const enc = new TextEncoder(); const maxMs = opts.maxMs ?? 50_000, tickMs = opts.tickMs ?? 1000;
+  let closed = false;
+  const stream = new ReadableStream({
+    async start(ctl) {
+      const send = (ev: string, data: unknown) => { if (!closed) ctl.enqueue(enc.encode(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`)); };
+      req.signal?.addEventListener('abort', () => { closed = true; });
+      ctl.enqueue(enc.encode('retry: 1000\n\n'));
+      const t0 = Date.now(); let last = '', lastFull = 0;
+      try {
+        while (!closed && Date.now() - t0 < maxMs) {
+          const now = new Date(); const fp = await fingerprint(spDayStart(now));
+          if (fp !== last || Date.now() - lastFull >= LIVE_TTL) { last = fp; lastFull = Date.now(); send('snapshot', await liveSnapshot(now)); }
+          else send('tick', { agora: now.toISOString() });
+          void refreshIfStale();
+          await sleep(tickMs);
+        }
+      } catch (e: any) { send('erro', { erro: e?.message ?? 'erro' }); }
+      if (!closed) { closed = true; try { ctl.close(); } catch { /* já fechado */ } }
+    },
+    cancel() { closed = true; },
+  });
+  return new Response(stream, { headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store, no-transform', 'x-accel-buffering': 'no' } });
 }

@@ -121,4 +121,17 @@ describe('Backend Matra Digital', () => {
     expect((await call('PUT', 'integrations/credentials', { values: { KIWIFY_ACCOUNT_ID: 'acc-x' } })).status).toBe(403);
     cookie = saved;
   });
+  it('fluxo ao vivo (SSE) envia o painel e exige sessão', async () => {
+    const r = await handle(new Request(`${ORIGIN}/api/index?route=live/stream`, { headers: { cookie } }));
+    expect(r.headers.get('content-type')).toContain('text/event-stream');
+    const reader = r.body!.getReader(); let txt = '';
+    while (!txt.includes('event: snapshot')) { const { value, done } = await reader.read(); if (done) break; txt += new TextDecoder().decode(value); }
+    await reader.cancel();
+    expect(txt).toContain('retry: 1000');
+    const data = JSON.parse(txt.split('event: snapshot\ndata: ')[1].split('\n')[0]);
+    expect(data.kiwify).toHaveProperty('liquido');
+    const saved = cookie; cookie = '';
+    expect((await call('GET', 'live/stream')).status).toBe(401);
+    cookie = saved;
+  });
 });

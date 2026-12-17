@@ -7,8 +7,8 @@ import { useApp } from '../ui/ctx';
 import { useServer, api } from '../server-client';
 import { simulateLive, conversion, LiveSnapshot, LiveOrder } from '../lib/live';
 import { brlFmt, intFmt, pctFmt } from '../lib/format';
+import { TweenInt, TweenMoney } from '../ui/useTween';
 
-const REFRESH_MS = 30_000;
 const hm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : '—');
 const hms = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '—');
 const ago = (iso: string | null, now: number) => { if (!iso) return 'nunca'; const m = Math.round((now - new Date(iso).getTime()) / 60000); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : `há ${Math.floor(m / 60)} h ${m % 60} min`; };
@@ -29,25 +29,41 @@ export default function Live() {
   const seen = useRef(new Set<string>());
   const [fresh, setFresh] = useState(new Set<string>());
 
+  const [conexao, setConexao] = useState<'conectando' | 'ao vivo' | 'reconectando' | 'consulta'>('conectando');
+  const [lastBeat, setLastBeat] = useState(Date.now());
+  const apply = useCallback((s: LiveSnapshot) => {
+    const ids = s.kiwify.recentes.map(o => o.id);
+    const novos = seen.current.size ? s.kiwify.recentes.filter(o => !seen.current.has(o.id)) : [];
+    seen.current = new Set(ids); setFresh(new Set(novos.map(o => o.id)));
+    for (const o of novos.filter(o => o.status === 'aprovado' && !o.bump).slice(0, 3)) toast(`Nova venda: ${o.produto} · ${brlFmt(o.liquido)}`);
+    setSnap(s); setErro(null); setLastBeat(Date.now());
+  }, [toast]);
   const load = useCallback(async () => {
     setLoading(true);
-    try {
-      const s = sim ? simulateLive() : await api<LiveSnapshot>('live');
-      const ids = s.kiwify.recentes.map(o => o.id);
-      const novos = seen.current.size ? ids.filter(id => !seen.current.has(id)) : [];
-      seen.current = new Set(ids); setFresh(new Set(novos));
-      setSnap(s); setErro(null);
-    } catch (e: any) { setErro(e.message); } finally { setLoading(false); }
-  }, [sim]);
+    try { apply(sim ? simulateLive() : await api<LiveSnapshot>('live')); }
+    catch (e: any) { setErro(e.message); } finally { setLoading(false); }
+  }, [sim, apply]);
 
   useEffect(() => { seen.current = new Set(); setSnap(null); void load(); }, [load]);
+  // Relógio de 1 s para "há X s" e para a simulação.
+  useEffect(() => { const c = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(c); }, []);
+  // Simulação: recalcula a cada segundo. Dados reais: fluxo contínuo do servidor (SSE), com consulta a cada 5 s se o fluxo cair.
   useEffect(() => {
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, REFRESH_MS);
-    const c = setInterval(() => setNow(Date.now()), 1000);
-    const vis = () => { if (document.visibilityState === 'visible') void load(); };
-    document.addEventListener('visibilitychange', vis);
-    return () => { clearInterval(t); clearInterval(c); document.removeEventListener('visibilitychange', vis); };
-  }, [load]);
+    if (sim) { setConexao('ao vivo'); const t = setInterval(() => apply(simulateLive()), 1000); return () => clearInterval(t); }
+    if (typeof EventSource === 'undefined') { setConexao('consulta'); const t = setInterval(() => void load(), 5000); return () => clearInterval(t); }
+    let es: EventSource | null = null, falhas = 0, poll: ReturnType<typeof setInterval> | null = null, stop = false;
+    const open = () => {
+      es = new EventSource('/api/live/stream', { withCredentials: true });
+      es.addEventListener('snapshot', ev => { falhas = 0; setConexao('ao vivo'); try { apply(JSON.parse((ev as MessageEvent).data)); } catch { /* ignora quadro inválido */ } });
+      es.addEventListener('tick', () => { falhas = 0; setConexao('ao vivo'); setLastBeat(Date.now()); });
+      es.onerror = () => {
+        falhas++; setConexao('reconectando');
+        if (falhas >= 5 && !poll) { es?.close(); setConexao('consulta'); poll = setInterval(() => void load(), 5000); setTimeout(() => { if (stop) return; if (poll) { clearInterval(poll); poll = null; } falhas = 0; open(); }, 60_000); }
+      };
+    };
+    open();
+    return () => { stop = true; es?.close(); if (poll) clearInterval(poll); };
+  }, [sim, apply, load]);
 
   const syncMeta = async () => { try { await api('sync', { method: 'POST', body: JSON.stringify({ dias: 1 }) }); toast('Mídia de hoje atualizada'); void load(); } catch (e: any) { toast(e.message, 'warn'); } };
 
@@ -81,7 +97,7 @@ export default function Live() {
     <div className="row between" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <span className="row" style={{ fontWeight: 600 }}><span className="live-dot" aria-hidden />Ao vivo</span>
-        <span className="small muted" aria-live="polite">Atualizado às {hms(snap.agora)} · a cada 30 s · hoje, horário de Brasília</span>
+        <span className="small muted">{conexao === 'ao vivo' ? `Conectado · último sinal há ${Math.max(0, Math.round((now - lastBeat) / 1000))} s` : conexao === 'reconectando' ? 'Reconectando…' : conexao === 'consulta' ? 'Atualizando a cada 5 s' : 'Conectando…'} · dados de {hms(snap.agora)} · horário de Brasília</span>
       </div>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
         <Badge tone={ga ? 'pos' : 'neutral'}>GA4 {ga ? (snap.simulado ? 'simulado' : `${ga.properties.length} propriedade(s)`) : 'não conectado'}</Badge>
@@ -92,12 +108,12 @@ export default function Live() {
     </div>
 
     <div className="kpis k7">
-      <div className="kpi" tabIndex={0}><span>Visitantes agora</span><b>{ga ? intFmt(ga.activeUsers) : '—'}</b><em className="muted">{ga ? 'últimos 30 min (GA4)' : 'GA4 não conectado'}</em></div>
-      <div className="kpi" tabIndex={0}><span>Sessões hoje</span><b>{ga?.today ? intFmt(ga.today.sessions) : '—'}</b><em className="muted">{ga?.today ? `${intFmt(ga.today.users)} usuários` : 'GA4'}</em></div>
-      <div className="kpi" tabIndex={0}><span>Receita líquida hoje</span><b><Money c={k.liquido} /></b><em className="muted">Kiwify, aprovados</em></div>
-      <div className="kpi" tabIndex={0}><span>Pedidos aprovados</span><b>{intFmt(k.aprovados)}</b><em className="muted">+{k.bumps} order bump · {k.pendentes} pendente(s)</em></div>
-      <div className="kpi" tabIndex={0}><span>Gasto de mídia hoje</span><b><Money c={snap.meta.gastoHoje} /></b><em className="muted">{snap.simulado ? 'Meta (simulado)' : `até a sinc. ${hm(snap.meta.ultimaSync)}`}</em></div>
-      <div className="kpi" tabIndex={0}><span>Saldo após mídia</span><b><Money c={saldo} signed /></b><em className="muted">receita líquida − mídia</em></div>
+      <div className="kpi" tabIndex={0}><span>Visitantes agora</span><b>{ga ? <TweenInt v={ga.activeUsers} /> : '—'}</b><em className="muted">{ga ? 'últimos 30 min (GA4)' : 'GA4 não conectado'}</em></div>
+      <div className="kpi" tabIndex={0}><span>Sessões hoje</span><b>{ga?.today ? <TweenInt v={ga.today.sessions} /> : '—'}</b><em className="muted">{ga?.today ? `${intFmt(ga.today.users)} usuários` : 'GA4'}</em></div>
+      <div className="kpi" tabIndex={0}><span>Receita líquida hoje</span><b><TweenMoney c={k.liquido} /></b><em className="muted">Kiwify, aprovados</em></div>
+      <div className="kpi" tabIndex={0}><span>Pedidos aprovados</span><b><TweenInt v={k.aprovados} /></b><em className="muted">+{k.bumps} order bump · {k.pendentes} pendente(s)</em></div>
+      <div className="kpi" tabIndex={0}><span>Gasto de mídia hoje</span><b><TweenMoney c={snap.meta.gastoHoje} /></b><em className="muted">{snap.simulado ? 'Meta (simulado)' : `até a sinc. ${hm(snap.meta.ultimaSync)}`}</em></div>
+      <div className="kpi" tabIndex={0}><span>Saldo após mídia</span><b><TweenMoney c={saldo} signed /></b><em className="muted">receita líquida − mídia</em></div>
       <div className="kpi" tabIndex={0}><span>Conversão do dia</span><b>{conv == null ? '—' : pctFmt(conv * 100, 2)}</b><em className="muted">pedidos ÷ sessões</em></div>
     </div>
 
