@@ -4,7 +4,7 @@ import { ds, dsCampaign, dsProduct, dsPage, dsCampaignOfAd, isData, dataLabel } 
 import { useApp } from '../ui/ctx';
 import { Badge, Banner, BandBadge, Btn, Empty, Field, Money, MetaBadge, Tabs, X } from '../ui/kit';
 import { simFilter } from './Overview';
-import { ordersInScope, totals, campaignRows, comp, simRecs, productRows, simOrders, ATTRIBUTION_RULE } from '../lib/analytics';
+import { ordersInScope, totals, campaignRows, comp, simRecs, productRows, simOrders, ATTRIBUTION_RULE, utmCoverage, MIN_COBERTURA } from '../lib/analytics';
 import { informedSummary, INFORMED_HISTORY } from '../data/informed';
 import { brlFmt, dateBR, parseBRL, toCSV, xFmt, uid, todaySP, intFmt, addDays } from '../lib/format';
 import { netMain, netBump, netTotal, WINDOWS, windowRange, metrics, BAND_LABEL } from '../lib/hermes';
@@ -195,6 +195,10 @@ function Goals() {
   const fim = addDays(g.cicloInicio, 29);
   const videos = s.content.filter(c => c.date >= g.cicloInicio && c.date <= fim && ['aprovado', 'agendado', 'publicado'].includes(c.status) && c.canal !== 'Anúncio').length;
   const inf = informedSummary({ from: g.cicloInicio, to: fim, ironPeriodo: s.ironPeriodo });
+  const real = filters.base !== 'informados';
+  const ate = fim < todaySP() ? fim : todaySP();
+  const tc = real ? totals({ from: g.cicloInicio, to: ate }) : null;
+  const cob = real ? utmCoverage({ from: g.cicloInicio, to: ate }) : null;
   const [sc, setSc] = useState({ paginas: 5, vendas: 6, ticket: '22,31', org: 30, roas: 1.5, custos: '3000', dias: 30 });
   const proj = projectScenario({ paginas: sc.paginas, vendasDiaPorPagina: sc.vendas, ticketCents: parseBRL(sc.ticket) ?? 0, fatiaOrganica: sc.org / 100, roasPago: sc.roas, custosFixosCents: parseBRL(sc.custos) ?? 0, dias: sc.dias });
   const bar = (v: number, max: number) => <div className="bar" style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}><div className="track"><i style={{ width: `${Math.min(100, (100 * v) / Math.max(1, max))}%`, background: '#6a2dd8' }} /></div><span className="small num">{Math.round((100 * v) / Math.max(1, max))}%</span></div>;
@@ -204,8 +208,12 @@ function Goals() {
       <div className="panel"><b>Páginas ativas</b><p className="num">{ativas} de {g.paginas}</p>{bar(ativas, g.paginas)}</div>
       <div className="panel"><b>Mil seguidores em cada página</b><p className="num">{pg.atingidas} de {pg.total} na meta</p><p className="small muted">{pg.rows.filter(r => r.status === 'sem-dado').length} sem dado. Avaliado página a página; sem compensação.</p></div>
       <div className="panel"><b>Vídeos prontos no ciclo</b><p className="num">{videos} de {g.videosCiclo}</p>{bar(videos, g.videosCiclo)}<p className="small muted">Aprovados ou agendados localmente; nenhum publicado por conector.</p></div>
+      {tc ? <>
+      <div className="panel"><b>Receita líquida (antes da mídia)</b><p className="num">{brlFmt(tc.T)} de {brlFmt(g.receitaCicloCents)}</p>{bar(tc.T, g.receitaCicloCents)}<p className="small muted">Kiwify, pedidos aprovados de {dateBR(g.cicloInicio)} até {dateBR(ate)} · {tc.pedidosAprovados} pedidos · gasto {brlFmt(tc.G)} · saldo {brlFmt(tc.T - tc.G)}</p></div>
+      <div className="panel"><b>ROAS líquido pago mínimo {(g.roasMin / 100).toFixed(2).replace('.', ',')}x</b><p className="num">{tc.G ? `${(tc.R / tc.G).toFixed(2).replace('.', ',')}x pago · ${(tc.T / tc.G).toFixed(2).replace('.', ',')}x total` : 'sem gasto'}</p>{cob && cob.total > 0 && (cob.pct ?? 0) < MIN_COBERTURA ? <Badge tone="warn">Só {cob.pago} de {cob.total} vendas com UTM: ROAS pago não medível</Badge> : <Badge tone={tc.G && tc.R / tc.G >= g.roasMin / 100 ? 'pos' : 'warn'}>{tc.G && tc.R / tc.G >= g.roasMin / 100 ? 'Na meta' : 'Abaixo da meta'}</Badge>}</div>
+      </> : <>
       <div className="panel"><b>Receita líquida (antes da mídia)</b><p className="num">{brlFmt(inf.T)} de {brlFmt(g.receitaCicloCents)}</p>{bar(inf.T, g.receitaCicloCents)}<p className="small muted">Dados informados dentro do ciclo. {inf.excluidos.map(e => `${e.nome}: ${e.motivo.toLowerCase()}`).join('; ')}</p></div>
-      <div className="panel"><b>ROAS líquido pago mínimo</b><p className="num">{(g.roasMin / 100).toFixed(2).replace('.', ',')}x</p><Badge tone="warn">Não confirmado nos dados informados</Badge></div>
+      <div className="panel"><b>ROAS líquido pago mínimo</b><p className="num">{(g.roasMin / 100).toFixed(2).replace('.', ',')}x</p><Badge tone="warn">Não confirmado nos dados informados</Badge></div></>}
       <div className="panel"><b>Meta futura do Digital</b><p className="num">{brlFmt(g.metaFuturaCents)} / mês</p><p className="small muted">Ver cenário abaixo.</p></div>
     </div>
     <section className="panel" style={{ marginTop: 14 }}><header><h2>Cenário para R$ 100 mil mensais</h2><Badge tone="sim">Cenário — não é resultado realizado</Badge></header>

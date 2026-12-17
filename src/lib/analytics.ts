@@ -71,7 +71,17 @@ export function adRows(campaignId: string, f: SimFilter) {
   }));
 }
 
-export type ProductRow = { id: string; nome: string; pagina: string; G: number; R: number; N: number; T: number; m: Metrics; qualidade: 'Confiável' | 'Provisória'; acao: string; target: string };
+export type ProductRow = { id: string; nome: string; pagina: string; G: number; R: number; N: number; T: number; m: Metrics; qualidade: 'Confiável' | 'Provisória' | 'Sem UTM'; acao: string; target: string; cobertura: number | null };
+/** Parte das vendas aprovadas que chegou com UTM de anúncio. Sem isso, ROAS pago não é medível (só a relação receita total ÷ gasto). */
+export const MIN_COBERTURA = 0.6;
+export const UTM_META = 'utm_source=FB&utm_campaign={{campaign.id}}&utm_medium={{adset.id}}&utm_content={{ad.id}}&utm_term={{placement}}';
+export function utmCoverage(f: { from: string; to: string }, productId?: string) {
+  const { orders } = simOrders();
+  const ap = orders.filter(o => o.status === 'aprovado' && o.date >= f.from && o.date <= f.to && (!productId || o.productId === productId) && !o.repurchase);
+  const pago = ap.filter(o => attribute(o).kind === 'pago').length;
+  return { total: ap.length, pago, pct: ap.length ? pago / ap.length : null };
+}
+const semUtm = (f: { from: string; to: string }, productId?: string) => { if (ds().kind !== 'real') return false; const c = utmCoverage(f, productId); return c.total > 0 && (c.pct ?? 0) < MIN_COBERTURA; };
 export function productRows(f: SimFilter): ProductRow[] {
   const ps = productScope(f);
   const camps = campaignRows(f);
@@ -79,9 +89,11 @@ export function productRows(f: SimFilter): ProductRow[] {
     const t = totals({ ...f, productId: p.id, nicho: undefined, pageId: undefined });
     const cr = camps.filter(c => c.productId === p.id);
     const pior = cr.filter(c => c.m.G > 0).sort((a, b) => a.m.saldoMidia - b.m.saldoMidia)[0];
-    const qualidade = p.checkout === 'falha' || cr.some(c => !c.maduro) ? 'Provisória' : 'Confiável';
-    const acao = p.checkout === 'falha' ? 'Verificar checkout' : pior && pior.m.band === 'perda' ? `Revisar ${pior.nome.split('|')[1]?.trim() ?? pior.nome}` : pior ? pior.decisao : 'Sem campanhas';
-    return { id: p.id, nome: p.nome, pagina: ds().pages.filter(pg => pg.productIds.includes(p.id)).map(pg => pg.nome.replace(' (Sim.)', '')).join(', '), G: t.G - t.semAlocacao, R: t.R, N: t.N, T: t.T, m: metrics(t.G - t.semAlocacao, t.R, t.N, t.T), qualidade, acao, target: pior?.id ?? '' };
+    const cob = utmCoverage(f, p.id);
+    const sem = ds().kind === 'real' && cob.total > 0 && (cob.pct ?? 0) < MIN_COBERTURA && cr.some(c => c.m.G > 0);
+    const qualidade = sem ? 'Sem UTM' : p.checkout === 'falha' || cr.some(c => !c.maduro) ? 'Provisória' : 'Confiável';
+    const acao = sem ? 'Colocar UTMs nos anúncios' : p.checkout === 'falha' ? 'Verificar checkout' : pior && pior.m.band === 'perda' ? `Revisar ${pior.nome.split('|')[1]?.trim() ?? pior.nome}` : pior ? pior.decisao : 'Sem campanhas';
+    return { id: p.id, nome: p.nome, pagina: ds().pages.filter(pg => pg.productIds.includes(p.id)).map(pg => pg.nome.replace(' (Sim.)', '')).join(', '), G: t.G - t.semAlocacao, R: t.R, N: t.N, T: t.T, m: metrics(t.G - t.semAlocacao, t.R, t.N, t.T), qualidade, acao, target: pior?.id ?? '', cobertura: cob.pct };
   });
 }
 
@@ -134,12 +146,26 @@ function computeRecs(): Rec[] {
   const life = { from: ds().start, to: ds().end };
   const rows7 = campaignRows(w7);
   const rowsLife = campaignRows(life);
+  const semUtmProd = new Set(ds().products.filter(p => semUtm(w7, p.id) || semUtm(life, p.id)).map(p => p.id));
+  if (semUtmProd.size) {
+    const cob = utmCoverage(w7);
+    for (const p of ds().products.filter(x => semUtmProd.has(x.id))) {
+      const t = totals({ ...w7, productId: p.id });
+      if (t.G === 0) continue;
+      const rel = t.T / t.G;
+      recs.push({ id: 'utm-' + p.id, severidade: 'alta', impactoCents: t.G, titulo: `${p.nome}: ROAS pago não medível — vendas sem UTM`,
+        evidencia: [`7 dias: gasto ${brlFmt(t.G)}, receita total do produto ${brlFmt(t.T)} (relação ${rel.toFixed(2).replace('.', ',')}x, mistura pago e orgânico)`, `Só ${cob.pago} de ${cob.total} vendas aprovadas da operação chegaram com UTM de anúncio`],
+        acao: `No Gerenciador, em cada anúncio: Parâmetros de URL = ${UTM_META}. A régua de ROAS por campanha volta a valer quando a maioria das vendas vier com UTM.`,
+        aprovacao: false, tipo: 'Qualidade de dados', alvo: { view: 'trafego', productId: p.id, ...w7 }, base: B() });
+    }
+  }
   for (const p of ds().products) if (p.checkout === 'falha') {
     const exp = rows7.filter(r => r.productId === p.id).reduce((a, r) => a + r.m.G, 0) / 7;
     recs.push({ id: 'checkout-' + p.id, severidade: 'critica', impactoCents: Math.round(exp), titulo: `Checkout de ${p.nome} indisponível`, evidencia: [p.checkoutNota ?? '', `Gasto médio diário exposto: ${brlFmt(Math.round(exp))}`], acao: 'Conferir link e pagamento; pausar anúncios depende de aprovação', aprovacao: true, tipo: 'Alerta imediato', alvo: { view: 'trafego', productId: p.id, from: w3.from, to: w3.to }, base: B() });
   }
   for (const r of rowsLife) {
     const c = simCampaign(r.id)!;
+    if (semUtmProd.has(c.productId)) continue;
     if (r.limite == null && r.m.G > 0) recs.push({ id: 'lim-' + r.id, severidade: 'media', impactoCents: Math.max(0, -r.saldoVida), titulo: `${r.nome}: limite de perda pendente`, evidencia: [`Gasto desde o início: ${brlFmt(r.m.G)}`, `Saldo da mídia acumulado: ${brlFmt(r.saldoVida)}`, 'Sem teto aprovado não há como avaliar exposição'], acao: 'Definir limite de perda aprovado', aprovacao: true, tipo: 'Alerta imediato', alvo: { view: 'trafego', campaignId: r.id, from: life.from, to: life.to }, base: B() });
     else if (r.limite != null && -r.saldoVida >= r.limite) recs.push({ id: 'lim-' + r.id, severidade: 'critica', impactoCents: -r.saldoVida, titulo: `${r.nome}: limite de perda atingido`, evidencia: [`Perda acumulada ${brlFmt(-r.saldoVida)} ≥ limite aprovado ${brlFmt(r.limite)}`, `ROAS desde o início: ${r.m.roas ? (r.m.roas.n / r.m.roas.d).toFixed(2).replace('.', ',') + 'x' : '—'}`], acao: 'Revisar a campanha; pausar depende de aprovação', aprovacao: true, tipo: 'Alerta imediato', alvo: { view: 'trafego', campaignId: r.id, from: life.from, to: life.to }, base: B() });
     const prod = simProduct(c.productId)!;
@@ -152,7 +178,7 @@ function computeRecs(): Rec[] {
   const t3 = totals(w3);
   if (t3.T > 0 && t3.desconhecida / t3.T > 0.08) recs.push({ id: 'atrib', severidade: 'media', impactoCents: t3.desconhecida, titulo: 'Receita sem origem nos últimos 3 dias', evidencia: [`${brlFmt(t3.desconhecida)} de ${brlFmt(t3.T)} (${((100 * t3.desconhecida) / t3.T).toFixed(1).replace('.', ',')}%) sem origem`, 'Não é rateada entre campanhas'], acao: 'Conferir parâmetros dos links e eventos do checkout', aprovacao: false, tipo: 'Qualidade de dados', alvo: { view: 'vendas', from: w3.from, to: w3.to }, base: B() });
   for (const r of rows7) {
-    if (!r.maduro || r.m.G === 0) continue;
+    if (!r.maduro || r.m.G === 0 || semUtmProd.has(r.productId)) continue;
     if (r.m.band === 'perda') recs.push({ id: 'roas-' + r.id, severidade: 'alta', impactoCents: -r.m.saldoMidia, titulo: `${r.nome}: perda após mídia em 7 dias`, evidencia: [`Gasto ${brlFmt(r.m.G)}, receita atribuída ${brlFmt(r.m.R)}, ${r.m.N} pedidos`, `ROAS ${(r.m.roas!.n / r.m.roas!.d).toFixed(2).replace('.', ',')}x — faixa Perda`, 'Atribuição indica crédito, não causa: verificar sobreposição com outras campanhas do produto'], acao: 'Priorizar revisão: público e criativo, um teste por vez', aprovacao: true, tipo: 'Revisão principal (7 dias)', alvo: { view: 'trafego', campaignId: r.id, from: w7.from, to: w7.to }, base: B() });
     else if (!r.m.meta) recs.push({ id: 'roas-' + r.id, severidade: 'media', impactoCents: Math.round(r.m.faltaMeta), titulo: `${r.nome}: abaixo da meta de 1,50x`, evidencia: [`ROAS ${(r.m.roas!.n / r.m.roas!.d).toFixed(2).replace('.', ',')}x — faixa ${r.m.band}`, `Faltam ${brlFmt(Math.round(r.m.faltaMeta))} de receita atribuída para a meta`], acao: 'Rodar um teste por vez (gancho ou oferta)', aprovacao: false, tipo: 'Revisão principal (7 dias)', alvo: { view: 'trafego', campaignId: r.id, from: w7.from, to: w7.to }, base: B() });
   }

@@ -4,6 +4,7 @@ import { kiwifyConfigured, syncSales } from './kiwify';
 import { metaConfigured, syncInsights } from './meta';
 import { gaConfigured, gaLive, gaProperties, type GaLive } from './ga4';
 import { geocodeBuyer } from './geo';
+import { loadScope } from './scope';
 import { spDate, mapStatus } from '../src/data/dataset';
 import type { LiveSnapshot, LiveOrder } from '../src/lib/live';
 
@@ -50,10 +51,11 @@ export async function refreshIfStale() {
 export async function liveSnapshot(now = new Date(), opts: { refresh?: boolean } = {}): Promise<LiveSnapshot> {
   if (opts.refresh) await refreshIfStale();
   const since = spDayStart(now), today = spDate(now.toISOString());
+  const sc = await loadScope();
   const [rows, spend, metaLast, kLast] = await Promise.all([
     db()(`select order_id, parent_order_id, status, product_name, payment_method, created_at, approved_at, net_cents, utm_source, utm_medium, utm_content, buyer_city, buyer_state, buyer_country
-          from orders where coalesce(approved_at, created_at) >= $1 order by coalesce(approved_at, created_at) desc limit 500`, [since]),
-    db()(`select coalesce(sum(spend_cents),0)::int as spend from meta_insights where date = $1`, [today]),
+          from orders where coalesce(approved_at, created_at) >= $1 and product_id = any($2) order by coalesce(approved_at, created_at) desc limit 500`, [since, sc.productIds]),
+    db()(`select coalesce(sum(spend_cents),0)::int as spend from meta_insights where date = $1 and campaign_id = any($2)`, [today, sc.campaignIds]),
     kvGet<{ at: string }>('meta_last_sync'), kvGet<{ at: string }>('kiwify_last_sync'),
   ]);
   const iso = (v: any) => (v instanceof Date ? v.toISOString() : v ?? null);
@@ -84,7 +86,7 @@ export async function liveSnapshot(now = new Date(), opts: { refresh?: boolean }
 
 /** Assinatura barata do que mudou: pedidos de hoje, última leitura da Meta e do GA4. */
 async function fingerprint(since: string) {
-  const [r] = await db()(`select (select count(*)::int from orders where coalesce(approved_at, created_at) >= $1) as n,
+  const [r] = await db()(`select (select count(*)::int from orders where coalesce(approved_at, created_at) >= $1) as n, (select updated_at from kv where k = 'scope_rev') as sc,
     (select max(updated_at) from orders) as m, (select updated_at from kv where k = 'meta_last_sync') as meta, (select updated_at from kv where k = 'ga4_live') as ga`, [since]);
   return JSON.stringify(r);
 }

@@ -5326,7 +5326,10 @@ var SCHEMA = [
   `create table if not exists sync_runs (id bigserial primary key, source text not null, started_at timestamptz not null default now(), finished_at timestamptz, ok boolean, detail text)`,
   `create table if not exists hermes_recs (id text primary key, created_at timestamptz not null default now(), severity text not null, title text not null, evidence jsonb not null default '[]', action text not null, needs_approval boolean not null default false, campaign_id text, ad_id text, impact_cents int, status text not null default 'aberta', decided_by text, decided_at timestamptz, decision_note text)`,
   `create table if not exists actions (id text primary key, key text unique not null, kind text not null, target_id text not null, target_name text, payload jsonb, status text not null default 'proposta', reason text, requested_by text not null, approved_by text, result text, created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
-  `create table if not exists audit (id bigserial primary key, ts timestamptz not null default now(), author text not null, action text not null, target text, reason text, before text, after text, effect text)`
+  `create table if not exists audit (id bigserial primary key, ts timestamptz not null default now(), author text not null, action text not null, target text, reason text, before text, after text, effect text)`,
+  `alter table products add column if not exists included boolean`,
+  `alter table products add column if not exists operation text`,
+  `alter table campaign_settings add column if not exists included boolean`
 ];
 var schemaReady = null;
 function ensureSchema() {
@@ -6082,16 +6085,108 @@ function buildReal(inp) {
 var dsCampaign = (id) => ds2().campaigns.find((c) => c.id === id);
 var dsProduct = (id) => ds2().products.find((p) => p.id === id);
 
+// server/scope.ts
+var RULES = [
+  { operation: "Run5K", niche: "Esportes", subcategory: "Corrida", product: /run\s*-?\s*5\s*k|\b5\s*km\b|corredor/i, campaign: /run\s*-?\s*5\s*k/i },
+  { operation: "Ironman", niche: "Esportes", subcategory: "Ironman", product: /iron\s*-?\s*man/i, campaign: /iron\s*-?\s*man/i },
+  { operation: "Futsal", niche: "Esportes", subcategory: "Futsal", product: /futsal/i, campaign: /futsal/i }
+];
+var INFO_CAMPAIGN = /^\s*\[?\s*INFO\b/i;
+var ruleForProduct = (name) => RULES.find((r) => r.product.test(name ?? "")) ?? null;
+var ruleForCampaign = (name) => INFO_CAMPAIGN.test(name ?? "") ? RULES.find((r) => r.campaign.test(name ?? "")) ?? null : null;
+var mem = null;
+var invalidateScope = () => {
+  mem = null;
+};
+async function loadScope() {
+  if (mem && Date.now() - mem.at < 15e3) return mem.v;
+  const iso = (v3) => v3 instanceof Date ? v3.toISOString() : v3 ?? null;
+  const [prods, camps] = await Promise.all([
+    db()(`select p.id, p.name, p.niche, p.subcategory, p.included, p.operation,
+            count(o.order_id)::int as pedidos, count(o.order_id) filter (where o.status in ('paid','approved') and o.parent_order_id is null)::int as aprovados,
+            coalesce(sum(o.net_cents) filter (where o.status in ('paid','approved')),0)::int as liquido, max(coalesce(o.approved_at, o.created_at)) as ultima
+          from products p left join orders o on o.product_id = p.id group by p.id order by max(coalesce(o.approved_at, o.created_at)) desc nulls last`),
+    db()(`with c as (select campaign_id as id, max(campaign_name) as name, coalesce(sum(spend_cents) filter (where date >= current_date - 30),0)::int as gasto from meta_insights group by campaign_id
+             union all select id, name, 0 from meta_objects where level = 'campaign')
+          select c.id, max(c.name) as name, sum(c.gasto)::int as gasto, max(mo.effective_status) as status, max(s.product_id) as product_id, bool_or(s.included) as inc_t, bool_and(s.included) as inc_all, count(s.included)::int as inc_n
+          from c left join campaign_settings s on s.campaign_id = c.id left join meta_objects mo on mo.id = c.id where c.id is not null group by c.id order by sum(c.gasto) desc`)
+  ]);
+  const produtos = prods.map((p) => {
+    const rule = ruleForProduct(p.name);
+    const auto = p.included == null;
+    return {
+      id: p.id,
+      nome: p.name,
+      incluido: auto ? !!rule : !!p.included,
+      auto,
+      operacao: p.operation ?? rule?.operation ?? null,
+      nicho: p.niche ?? rule?.niche ?? null,
+      subcategoria: p.subcategory ?? rule?.subcategory ?? null,
+      pedidos: p.pedidos,
+      aprovados: p.aprovados,
+      liquidoCents: p.liquido,
+      ultimaVenda: iso(p.ultima),
+      principal: false
+    };
+  });
+  const main = /* @__PURE__ */ new Map();
+  for (const p of produtos) if (p.incluido && p.operacao) {
+    const m = main.get(p.operacao);
+    if (!m || p.aprovados > m.aprovados) main.set(p.operacao, p);
+  }
+  for (const m of main.values()) m.principal = true;
+  const campanhas = camps.map((c) => {
+    const rule = ruleForCampaign(c.name);
+    const auto = c.inc_n === 0;
+    const incluido = auto ? INFO_CAMPAIGN.test(c.name ?? "") : !!c.inc_all;
+    const manualProd = c.product_id && produtos.some((p) => p.id === c.product_id) ? c.product_id : null;
+    const prod = manualProd ? produtos.find((p) => p.id === manualProd) : rule ? main.get(rule.operation) : void 0;
+    return { id: c.id, nome: c.name ?? c.id, incluido, auto, operacao: prod?.operacao ?? rule?.operation ?? null, produtoId: prod?.id ?? null, produtoAuto: !manualProd, gasto30dCents: c.gasto, status: c.status };
+  });
+  const v2 = {
+    produtos,
+    campanhas,
+    productIds: produtos.filter((p) => p.incluido).map((p) => p.id),
+    campaignIds: campanhas.filter((c) => c.incluido).map((c) => c.id),
+    campaignProduct: Object.fromEntries(campanhas.filter((c) => c.incluido && c.produtoId).map((c) => [c.id, c.produtoId]))
+  };
+  mem = { at: Date.now(), v: v2 };
+  return v2;
+}
+async function setProductScope(id, p) {
+  const sets = [];
+  const args = [id];
+  if (p.incluido !== void 0) {
+    args.push(p.incluido);
+    sets.push(`included = $${args.length}`);
+  }
+  if (p.operacao !== void 0) {
+    args.push(p.operacao || null);
+    sets.push(`operation = $${args.length}`);
+  }
+  if (!sets.length) return 0;
+  const r = await db()(`update products set ${sets.join(", ")}, updated_at = now() where id = $1 returning id`, args);
+  invalidateScope();
+  return r.length;
+}
+async function setCampaignScope(id, p, by) {
+  await db()(`insert into campaign_settings (campaign_id, updated_by) values ($1, $2) on conflict (campaign_id) do nothing`, [id, by]);
+  if (p.incluido !== void 0) await db()("update campaign_settings set included = $2, updated_by = $3, updated_at = now() where campaign_id = $1", [id, p.incluido, by]);
+  if (p.produtoId !== void 0) await db()("update campaign_settings set product_id = $2, updated_by = $3, updated_at = now() where campaign_id = $1", [id, p.produtoId || null, by]);
+  invalidateScope();
+}
+
 // server/data.ts
 async function loadRealInput(days = 120) {
   const since = new Date(Date.now() - days * 864e5).toISOString();
   const sinceDate = since.slice(0, 10);
-  const [orders, insights, objects, settings, products, k, m] = await Promise.all([
-    db()(`select order_id, parent_order_id, status, product_id, product_name, created_at, approved_at, net_cents, gross_cents, fee_cents, payment_method, utm_source, utm_medium, utm_campaign, utm_content, utm_term from orders where coalesce(approved_at, created_at) >= $1`, [since]),
-    db()(`select to_char(date, 'YYYY-MM-DD') as date, ad_id, campaign_id, campaign_name, adset_id, adset_name, ad_name, spend_cents, impressions, link_clicks, landing_views, initiated from meta_insights where date >= $1`, [sinceDate]),
-    db()("select id, level, parent_id, campaign_id, name, status, effective_status, daily_budget_cents from meta_objects"),
-    db()("select campaign_id, product_id, loss_limit_cents, cpa_ref_cents from campaign_settings"),
-    db()("select id, name, niche, subcategory from products"),
+  const sc = await loadScope();
+  const P = sc.productIds, C = sc.campaignIds;
+  const [orders, insights, objects, settings, k, m] = await Promise.all([
+    db()(`select order_id, parent_order_id, status, product_id, product_name, created_at, approved_at, net_cents, gross_cents, fee_cents, payment_method, utm_source, utm_medium, utm_campaign, utm_content, utm_term from orders where coalesce(approved_at, created_at) >= $1 and product_id = any($2)`, [since, P]),
+    db()(`select to_char(date, 'YYYY-MM-DD') as date, ad_id, campaign_id, campaign_name, adset_id, adset_name, ad_name, spend_cents, impressions, link_clicks, landing_views, initiated from meta_insights where date >= $1 and campaign_id = any($2)`, [sinceDate, C]),
+    db()("select id, level, parent_id, campaign_id, name, status, effective_status, daily_budget_cents from meta_objects where id = any($1) or campaign_id = any($1)", [C]),
+    db()("select campaign_id, product_id, loss_limit_cents, cpa_ref_cents from campaign_settings where campaign_id = any($1)", [C]),
     kvGet("kiwify_last_sync"),
     kvGet("meta_last_sync")
   ]);
@@ -6101,8 +6196,12 @@ async function loadRealInput(days = 120) {
     orders: orders.map((o) => ({ ...o, created_at: iso(o.created_at), approved_at: iso(o.approved_at) })),
     insights,
     objects,
-    settings,
-    products,
+    // Campanha sem produto escolhido usa o produto principal da operação (o nome da campanha diz qual é).
+    settings: [
+      ...settings.map((s) => ({ ...s, product_id: s.product_id ?? sc.campaignProduct[s.campaign_id] ?? null })),
+      ...Object.entries(sc.campaignProduct).filter(([cid]) => !settings.some((s) => s.campaign_id === cid)).map(([campaign_id, product_id]) => ({ campaign_id, product_id, loss_limit_cents: null, cpa_ref_cents: null }))
+    ],
+    products: sc.produtos.filter((p) => p.incluido).map((p) => ({ id: p.id, name: p.nome, niche: p.nicho, subcategory: p.operacao ?? p.subcategoria })),
     lastSync: last,
     today: spDate((/* @__PURE__ */ new Date()).toISOString())
   };
@@ -6342,6 +6441,19 @@ function adRows(campaignId, f) {
     return { adset: s, ad: a2, m: metrics(g.G, g.R, g.N), fun };
   }));
 }
+var MIN_COBERTURA = 0.6;
+var UTM_META = "utm_source=FB&utm_campaign={{campaign.id}}&utm_medium={{adset.id}}&utm_content={{ad.id}}&utm_term={{placement}}";
+function utmCoverage(f, productId) {
+  const { orders } = simOrders();
+  const ap = orders.filter((o) => o.status === "aprovado" && o.date >= f.from && o.date <= f.to && (!productId || o.productId === productId) && !o.repurchase);
+  const pago = ap.filter((o) => attribute(o).kind === "pago").length;
+  return { total: ap.length, pago, pct: ap.length ? pago / ap.length : null };
+}
+var semUtm = (f, productId) => {
+  if (ds2().kind !== "real") return false;
+  const c = utmCoverage(f, productId);
+  return c.total > 0 && (c.pct ?? 0) < MIN_COBERTURA;
+};
 function comp(f) {
   const rows2 = campaignRows(f);
   const t = totals(f);
@@ -6367,12 +6479,34 @@ function computeRecs() {
   const life = { from: ds2().start, to: ds2().end };
   const rows7 = campaignRows(w7);
   const rowsLife = campaignRows(life);
+  const semUtmProd = new Set(ds2().products.filter((p) => semUtm(w7, p.id) || semUtm(life, p.id)).map((p) => p.id));
+  if (semUtmProd.size) {
+    const cob = utmCoverage(w7);
+    for (const p of ds2().products.filter((x2) => semUtmProd.has(x2.id))) {
+      const t = totals({ ...w7, productId: p.id });
+      if (t.G === 0) continue;
+      const rel = t.T / t.G;
+      recs.push({
+        id: "utm-" + p.id,
+        severidade: "alta",
+        impactoCents: t.G,
+        titulo: `${p.nome}: ROAS pago n\xE3o med\xEDvel \u2014 vendas sem UTM`,
+        evidencia: [`7 dias: gasto ${brlFmt(t.G)}, receita total do produto ${brlFmt(t.T)} (rela\xE7\xE3o ${rel.toFixed(2).replace(".", ",")}x, mistura pago e org\xE2nico)`, `S\xF3 ${cob.pago} de ${cob.total} vendas aprovadas da opera\xE7\xE3o chegaram com UTM de an\xFAncio`],
+        acao: `No Gerenciador, em cada an\xFAncio: Par\xE2metros de URL = ${UTM_META}. A r\xE9gua de ROAS por campanha volta a valer quando a maioria das vendas vier com UTM.`,
+        aprovacao: false,
+        tipo: "Qualidade de dados",
+        alvo: { view: "trafego", productId: p.id, ...w7 },
+        base: B()
+      });
+    }
+  }
   for (const p of ds2().products) if (p.checkout === "falha") {
     const exp = rows7.filter((r) => r.productId === p.id).reduce((a2, r) => a2 + r.m.G, 0) / 7;
     recs.push({ id: "checkout-" + p.id, severidade: "critica", impactoCents: Math.round(exp), titulo: `Checkout de ${p.nome} indispon\xEDvel`, evidencia: [p.checkoutNota ?? "", `Gasto m\xE9dio di\xE1rio exposto: ${brlFmt(Math.round(exp))}`], acao: "Conferir link e pagamento; pausar an\xFAncios depende de aprova\xE7\xE3o", aprovacao: true, tipo: "Alerta imediato", alvo: { view: "trafego", productId: p.id, from: w3.from, to: w3.to }, base: B() });
   }
   for (const r of rowsLife) {
     const c = dsCampaign(r.id);
+    if (semUtmProd.has(c.productId)) continue;
     if (r.limite == null && r.m.G > 0) recs.push({ id: "lim-" + r.id, severidade: "media", impactoCents: Math.max(0, -r.saldoVida), titulo: `${r.nome}: limite de perda pendente`, evidencia: [`Gasto desde o in\xEDcio: ${brlFmt(r.m.G)}`, `Saldo da m\xEDdia acumulado: ${brlFmt(r.saldoVida)}`, "Sem teto aprovado n\xE3o h\xE1 como avaliar exposi\xE7\xE3o"], acao: "Definir limite de perda aprovado", aprovacao: true, tipo: "Alerta imediato", alvo: { view: "trafego", campaignId: r.id, from: life.from, to: life.to }, base: B() });
     else if (r.limite != null && -r.saldoVida >= r.limite) recs.push({ id: "lim-" + r.id, severidade: "critica", impactoCents: -r.saldoVida, titulo: `${r.nome}: limite de perda atingido`, evidencia: [`Perda acumulada ${brlFmt(-r.saldoVida)} \u2265 limite aprovado ${brlFmt(r.limite)}`, `ROAS desde o in\xEDcio: ${r.m.roas ? (r.m.roas.n / r.m.roas.d).toFixed(2).replace(".", ",") + "x" : "\u2014"}`], acao: "Revisar a campanha; pausar depende de aprova\xE7\xE3o", aprovacao: true, tipo: "Alerta imediato", alvo: { view: "trafego", campaignId: r.id, from: life.from, to: life.to }, base: B() });
     const prod = dsProduct(c.productId);
@@ -6385,7 +6519,7 @@ function computeRecs() {
   const t3 = totals(w3);
   if (t3.T > 0 && t3.desconhecida / t3.T > 0.08) recs.push({ id: "atrib", severidade: "media", impactoCents: t3.desconhecida, titulo: "Receita sem origem nos \xFAltimos 3 dias", evidencia: [`${brlFmt(t3.desconhecida)} de ${brlFmt(t3.T)} (${(100 * t3.desconhecida / t3.T).toFixed(1).replace(".", ",")}%) sem origem`, "N\xE3o \xE9 rateada entre campanhas"], acao: "Conferir par\xE2metros dos links e eventos do checkout", aprovacao: false, tipo: "Qualidade de dados", alvo: { view: "vendas", from: w3.from, to: w3.to }, base: B() });
   for (const r of rows7) {
-    if (!r.maduro || r.m.G === 0) continue;
+    if (!r.maduro || r.m.G === 0 || semUtmProd.has(r.productId)) continue;
     if (r.m.band === "perda") recs.push({ id: "roas-" + r.id, severidade: "alta", impactoCents: -r.m.saldoMidia, titulo: `${r.nome}: perda ap\xF3s m\xEDdia em 7 dias`, evidencia: [`Gasto ${brlFmt(r.m.G)}, receita atribu\xEDda ${brlFmt(r.m.R)}, ${r.m.N} pedidos`, `ROAS ${(r.m.roas.n / r.m.roas.d).toFixed(2).replace(".", ",")}x \u2014 faixa Perda`, "Atribui\xE7\xE3o indica cr\xE9dito, n\xE3o causa: verificar sobreposi\xE7\xE3o com outras campanhas do produto"], acao: "Priorizar revis\xE3o: p\xFAblico e criativo, um teste por vez", aprovacao: true, tipo: "Revis\xE3o principal (7 dias)", alvo: { view: "trafego", campaignId: r.id, from: w7.from, to: w7.to }, base: B() });
     else if (!r.m.meta) recs.push({ id: "roas-" + r.id, severidade: "media", impactoCents: Math.round(r.m.faltaMeta), titulo: `${r.nome}: abaixo da meta de 1,50x`, evidencia: [`ROAS ${(r.m.roas.n / r.m.roas.d).toFixed(2).replace(".", ",")}x \u2014 faixa ${r.m.band}`, `Faltam ${brlFmt(Math.round(r.m.faltaMeta))} de receita atribu\xEDda para a meta`], acao: "Rodar um teste por vez (gancho ou oferta)", aprovacao: false, tipo: "Revis\xE3o principal (7 dias)", alvo: { view: "trafego", campaignId: r.id, from: w7.from, to: w7.to }, base: B() });
   }
@@ -6480,18 +6614,18 @@ function signJwt(c, now = Math.floor(Date.now() / 1e3)) {
   const sig = createSign("RSA-SHA256").update(`${head}.${claim}`).sign(c.private_key).toString("base64url");
   return `${head}.${claim}.${sig}`;
 }
-var mem = null;
+var mem2 = null;
 async function resetGaToken() {
-  mem = null;
+  mem2 = null;
   await kvSet("ga4_token", { token: "", exp: 0 });
   await kvSet("ga4_live", { at: 0, data: null });
   await kvSet("ga4_today", { at: 0, data: null });
 }
 async function token2(f) {
-  if (mem && mem.exp > Date.now() + 6e4) return mem.token;
+  if (mem2 && mem2.exp > Date.now() + 6e4) return mem2.token;
   const cached = await kvGet("ga4_token");
   if (cached && cached.exp > Date.now() + 6e4) {
-    mem = cached;
+    mem2 = cached;
     return cached.token;
   }
   const c = gaCreds();
@@ -6499,14 +6633,14 @@ async function token2(f) {
   const r = await f(TOKEN_URL, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: signJwt(c) }) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.access_token) throw new HttpError(502, `Google OAuth: ${j.error_description ?? j.error ?? r.status}`);
-  mem = { token: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1e3 };
-  await kvSet("ga4_token", mem);
-  return mem.token;
+  mem2 = { token: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1e3 };
+  await kvSet("ga4_token", mem2);
+  return mem2.token;
 }
 async function call(f, property, method, body2) {
   const r = await f(`${API}/properties/${property}:${method}`, { method: "POST", headers: { authorization: `Bearer ${await token2(f)}`, "content-type": "application/json" }, body: JSON.stringify(body2) });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) mem = null;
+  if (r.status === 401) mem2 = null;
   if (!r.ok) throw new HttpError(r.status === 429 ? 429 : 502, `GA4 ${property}: ${j.error?.message ?? r.status}`);
   return j;
 }
@@ -6615,10 +6749,11 @@ async function refreshIfStale() {
 async function liveSnapshot(now = /* @__PURE__ */ new Date(), opts = {}) {
   if (opts.refresh) await refreshIfStale();
   const since = spDayStart(now), today = spDate(now.toISOString());
+  const sc = await loadScope();
   const [rows2, spend, metaLast, kLast] = await Promise.all([
     db()(`select order_id, parent_order_id, status, product_name, payment_method, created_at, approved_at, net_cents, utm_source, utm_medium, utm_content, buyer_city, buyer_state, buyer_country
-          from orders where coalesce(approved_at, created_at) >= $1 order by coalesce(approved_at, created_at) desc limit 500`, [since]),
-    db()(`select coalesce(sum(spend_cents),0)::int as spend from meta_insights where date = $1`, [today]),
+          from orders where coalesce(approved_at, created_at) >= $1 and product_id = any($2) order by coalesce(approved_at, created_at) desc limit 500`, [since, sc.productIds]),
+    db()(`select coalesce(sum(spend_cents),0)::int as spend from meta_insights where date = $1 and campaign_id = any($2)`, [today, sc.campaignIds]),
     kvGet("meta_last_sync"),
     kvGet("kiwify_last_sync")
   ]);
@@ -6676,7 +6811,7 @@ async function liveSnapshot(now = /* @__PURE__ */ new Date(), opts = {}) {
   };
 }
 async function fingerprint(since) {
-  const [r] = await db()(`select (select count(*)::int from orders where coalesce(approved_at, created_at) >= $1) as n,
+  const [r] = await db()(`select (select count(*)::int from orders where coalesce(approved_at, created_at) >= $1) as n, (select updated_at from kv where k = 'scope_rev') as sc,
     (select max(updated_at) from orders) as m, (select updated_at from kv where k = 'meta_last_sync') as meta, (select updated_at from kv where k = 'ga4_live') as ga`, [since]);
   return JSON.stringify(r);
 }
@@ -7260,6 +7395,34 @@ var routes = {
     const b2 = await body(req);
     await db()("update products set niche = $2, subcategory = $3, updated_at = now() where id = $1", [str(b2.id, 64), str(b2.niche, 80) || null, str(b2.subcategory, 80) || null]);
     await audit(me.name, "Classificar produto", str(b2.id, 64), "", "", `${b2.niche}/${b2.subcategory}`, "Real");
+    return json({ ok: true });
+  },
+  "GET scope": async (req) => {
+    await requireUser(req);
+    const sc = await loadScope();
+    return json({ produtos: sc.produtos, campanhas: sc.campanhas });
+  },
+  "PUT scope/product": async (req) => {
+    const me = await requireUser(req, "configurar");
+    const b2 = await body(req);
+    const id = str(b2.id, 64);
+    const incluido = b2.incluido === null ? null : typeof b2.incluido === "boolean" ? b2.incluido : void 0;
+    const operacao = b2.operacao === void 0 ? void 0 : str(b2.operacao, 60) || null;
+    if (!await setProductScope(id, { incluido, operacao })) throw new HttpError(404, "Produto n\xE3o encontrado");
+    await kvSet("scope_rev", { at: Date.now() });
+    await audit(me.name, "Escopo: produto", id, "", "", JSON.stringify({ incluido, operacao }), "Real");
+    return json({ ok: true });
+  },
+  "PUT scope/campaign": async (req) => {
+    const me = await requireUser(req, "configurar");
+    const b2 = await body(req);
+    const id = str(b2.id, 64);
+    if (!/^\d{1,40}$/.test(id)) throw new HttpError(400, "Campanha inv\xE1lida");
+    const incluido = b2.incluido === null ? null : typeof b2.incluido === "boolean" ? b2.incluido : void 0;
+    const produtoId = b2.produtoId === void 0 ? void 0 : str(b2.produtoId, 64) || null;
+    await setCampaignScope(id, { incluido, produtoId }, me.name);
+    await kvSet("scope_rev", { at: Date.now() });
+    await audit(me.name, "Escopo: campanha", id, "", "", JSON.stringify({ incluido, produtoId }), "Real");
     return json({ ok: true });
   },
   "POST actions": async (req) => {

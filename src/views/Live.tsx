@@ -89,7 +89,7 @@ export default function Live() {
 
   return <>
     {snap.simulado && <Banner tone="sim"><b>Simulação.</b> {real ? 'Exemplo fictício para conhecer a tela; nada aqui vem da Kiwify, da Meta ou do Google Analytics.' : 'Modo demonstração: visitantes, pedidos e mídia são fictícios. Publicado na Vercel, esta tela lê o Google Analytics 4, a Kiwify e a Meta de verdade.'}{real && <> <Btn sm onClick={() => setSim(false)}>Voltar aos dados reais</Btn></>}</Banner>}
-    {!snap.simulado && !ga && <Banner tone="warn"><b>Google Analytics 4 não conectado.</b> Pedidos e mídia já são reais; faltam os visitantes. Configure a conta de serviço em <button className="btn ghost sm" style={{ padding: 0, textDecoration: 'underline' }} onClick={() => go('configuracoes', { params: { tab: 'integracoes' } })}>Configurações › Integrações</button>. <Btn sm onClick={() => setSim(true)}>Ver exemplo simulado</Btn></Banner>}
+    {!snap.simulado && !ga && <Banner tone="warn"><b>Google Analytics 4 não conectado.</b> Pedidos e mídia já são reais; faltam os visitantes. Configure a conta de serviço em <button className="btn ghost sm" style={{ padding: 0, textDecoration: 'underline' }} onClick={() => go('configuracoes', { params: { tab: 'integracoes' } })}>Configurações › Integrações</button>.</Banner>}
     {snap.gaErro && <Banner tone="neg"><b>Google Analytics respondeu com erro.</b> {snap.gaErro}</Banner>}
     {ga && ga.errors.length > 0 && <Banner tone="warn">{ga.errors.map((e, i) => <div key={i}>{e}</div>)}</Banner>}
     {erro && <Banner tone="warn">Última atualização falhou: {erro}. Mostrando os dados de {hms(snap.agora)}.</Banner>}

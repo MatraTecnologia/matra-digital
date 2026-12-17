@@ -5,6 +5,7 @@ import { hashPassword, checkPassword, sessionCookie, clearCookie, currentUser, r
 import { kiwifyConfigured, syncSales, handleWebhook, registerWebhook } from './kiwify';
 import { metaConfigured, metaWriteEnabled, syncInsights, executeAction } from './meta';
 import { loadRealInput } from './data';
+import { loadScope, setProductScope, setCampaignScope } from './scope';
 import { handleMcp } from './mcp';
 import { liveSnapshot, liveStream } from './live';
 import { gaConfigured, gaProperties, gaCreds } from './ga4';
@@ -167,6 +168,26 @@ const routes: Record<string, Handler> = {
     const me = await requireUser(req, 'configurar'); const b = await body(req);
     await db()('update products set niche = $2, subcategory = $3, updated_at = now() where id = $1', [str(b.id, 64), str(b.niche, 80) || null, str(b.subcategory, 80) || null]);
     await audit(me.name, 'Classificar produto', str(b.id, 64), '', '', `${b.niche}/${b.subcategory}`, 'Real');
+    return json({ ok: true });
+  },
+  'GET scope': async req => { await requireUser(req); const sc = await loadScope(); return json({ produtos: sc.produtos, campanhas: sc.campanhas }); },
+  'PUT scope/product': async req => {
+    const me = await requireUser(req, 'configurar'); const b = await body(req); const id = str(b.id, 64);
+    const incluido = b.incluido === null ? null : typeof b.incluido === 'boolean' ? b.incluido : undefined;
+    const operacao = b.operacao === undefined ? undefined : str(b.operacao, 60) || null;
+    if (!(await setProductScope(id, { incluido, operacao }))) throw new HttpError(404, 'Produto não encontrado');
+    await kvSet('scope_rev', { at: Date.now() });
+    await audit(me.name, 'Escopo: produto', id, '', '', JSON.stringify({ incluido, operacao }), 'Real');
+    return json({ ok: true });
+  },
+  'PUT scope/campaign': async req => {
+    const me = await requireUser(req, 'configurar'); const b = await body(req); const id = str(b.id, 64);
+    if (!/^\d{1,40}$/.test(id)) throw new HttpError(400, 'Campanha inválida');
+    const incluido = b.incluido === null ? null : typeof b.incluido === 'boolean' ? b.incluido : undefined;
+    const produtoId = b.produtoId === undefined ? undefined : str(b.produtoId, 64) || null;
+    await setCampaignScope(id, { incluido, produtoId }, me.name);
+    await kvSet('scope_rev', { at: Date.now() });
+    await audit(me.name, 'Escopo: campanha', id, '', '', JSON.stringify({ incluido, produtoId }), 'Real');
     return json({ ok: true });
   },
   'POST actions': async req => { const me = await requireUser(req, 'propor-midia'); return json(await proposeAction(await body(req), me.name)); },

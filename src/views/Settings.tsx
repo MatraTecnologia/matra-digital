@@ -8,15 +8,16 @@ import { brlFmt, parseBRL, uid } from '../lib/format';
 import { runAll } from '../tests/suite';
 import { LiveIntegrations, LiveTeam } from './LiveIntegrations';
 import { useServer, api } from '../server-client';
+import ScopeSettings from './Scope';
 
-type T = 'equipe' | 'metas' | 'integracoes' | 'dados' | 'historico' | 'testes';
+type T = 'equipe' | 'metas' | 'integracoes' | 'escopo' | 'dados' | 'historico' | 'testes';
 export default function SettingsView() {
   const { params, setParams } = useApp();
   const tab = (params.tab as T) ?? 'equipe';
   const live = useServer().mode === 'server';
   return <>
-    <Tabs<T> value={tab} onChange={t => setParams({ tab: t })} tabs={[{ id: 'equipe', label: 'Equipe e papéis' }, { id: 'metas', label: 'Metas' }, { id: 'integracoes', label: 'Integrações' }, { id: 'dados', label: 'Dados informados' }, { id: 'historico', label: 'Histórico de ações' }, { id: 'testes', label: 'Testes de aceitação' }]} />
-    {tab === 'equipe' && (live ? <LiveTeam /> : <Team />)}{tab === 'metas' && <GoalsCfg />}{tab === 'integracoes' && (live ? <LiveIntegrations /> : <Integrations />)}{tab === 'dados' && <Informed />}{tab === 'historico' && <History live={live} />}{tab === 'testes' && <Tests />}
+    <Tabs<T> value={tab} onChange={t => setParams({ tab: t })} tabs={[{ id: 'equipe', label: 'Equipe e papéis' }, { id: 'metas', label: 'Metas' }, { id: 'integracoes', label: 'Integrações' }, ...(live ? [{ id: 'escopo' as T, label: 'Escopo da operação' }] : []), ...(live ? [] : [{ id: 'dados' as T, label: 'Dados informados' }]), { id: 'historico', label: 'Histórico de ações' }, { id: 'testes', label: 'Testes de aceitação' }]} />
+    {tab === 'equipe' && (live ? <LiveTeam /> : <Team />)}{tab === 'metas' && <GoalsCfg />}{tab === 'integracoes' && (live ? <LiveIntegrations /> : <Integrations />)}{tab === 'escopo' && live && <ScopeSettings />}{tab === 'dados' && <Informed />}{tab === 'historico' && <History live={live} />}{tab === 'testes' && <Tests />}
   </>;
 }
 

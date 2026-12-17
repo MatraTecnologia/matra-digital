@@ -6,12 +6,12 @@ import { Badge, Banner, BandBadge, Btn, Drawer, Empty, Money, MetaBadge, X, useS
 import { LineChart, CompareBars } from '../ui/charts';
 import { informedSummary, INFORMED_HISTORY } from '../data/informed';
 import { totals, productRows, dailySeries, comp, previousRange, simRecs, informedRecs, Rec, SimFilter } from '../lib/analytics';
-import { brlFmt, dateBR, toCSV, xFmt, intFmt, rv } from '../lib/format';
+import { brlFmt, dateBR, toCSV, xFmt, intFmt, rv, todaySP } from '../lib/format';
 import { useStore } from '../store';
 import { contentGaps } from '../lib/contentOps';
 import { metrics } from '../lib/hermes';
 
-export const simFilter = (f: Filters): SimFilter => ({ dsid: ds().id, from: f.from ?? ds().start, to: f.to ?? ds().end, nicho: f.nicho || undefined, pageId: f.pageId || undefined, productId: f.productId || undefined, canal: f.canal });
+export const simFilter = (f: Filters): SimFilter => ({ dsid: ds().id, from: f.from ?? ds().start, to: f.to ?? (ds().kind === 'real' ? todaySP() : ds().end), nicho: f.nicho || undefined, pageId: f.pageId || undefined, productId: f.productId || undefined, canal: f.canal });
 
 export function useGapRecs(): Rec[] {
   const s = useStore(s => s);
@@ -126,14 +126,14 @@ function SimOverview() {
   const gapRecs = useGapRecs();
   const allRecs = [...recs, ...gapRecs].sort((a, b) => ({ critica: 0, alta: 1, media: 2, info: 3 }[a.severidade] - { critica: 0, alta: 1, media: 2, info: 3 }[b.severidade]) || b.impactoCents - a.impactoCents);
   const filtered = rows.filter(r => !q || (r.nome + r.pagina).toLowerCase().includes(q.toLowerCase()));
-  const { sorted, th } = useSort(filtered, { key: 'saldo', dir: -1 }, (r, k) => k === 'nome' ? r.nome : k === 'G' ? r.G : k === 'R' ? r.R : k === 'cpa' ? r.m.cpa ?? Infinity : k === 'roas' ? rv(r.m.roas) ?? -1 : r.m.saldoMidia);
+  const { sorted, th } = useSort(filtered, { key: 'saldo', dir: -1 }, (r, k) => k === 'nome' ? r.nome : k === 'G' ? r.G : k === 'R' ? r.R : k === 'T' ? r.T : k === 'cpa' ? r.m.cpa ?? Infinity : k === 'roas' ? rv(r.m.roas) ?? -1 : r.m.saldoMidia);
   const cons = metrics(rows.reduce((a, r) => a + r.G, 0), rows.reduce((a, r) => a + r.R, 0), rows.reduce((a, r) => a + r.N, 0), rows.reduce((a, r) => a + r.T, 0));
   const periodo = `${dateBR(sf.from)} a ${dateBR(sf.to)}`;
   const csv = () => toCSV([['Produto', 'Página', 'Gasto', 'Receita atribuída', 'Pedidos pagos', 'CPA', 'ROAS', 'Saldo', 'Meta', 'Qualidade', 'Próxima ação'], ...sorted.map(r => [r.nome, r.pagina, (r.G / 100).toFixed(2).replace('.', ','), (r.R / 100).toFixed(2).replace('.', ','), r.N, r.m.cpa == null ? '' : (r.m.cpa / 100).toFixed(2).replace('.', ','), xFmt(r.m.roas), (r.m.saldoMidia / 100).toFixed(2).replace('.', ','), r.m.meta ? 'atingida' : 'abaixo', r.qualidade, r.acao])]);
   const selRow = rows.find(r => r.id === sel);
   const ctx = (view: any, tab?: string) => go(view, { params: { productId: sel!, tab }, filters: { productId: sel! } });
   return <>
-    {ds().kind === 'real' ? <Banner tone="acc"><b>Dados reais</b> da Kiwify e do Gerenciador de Anúncios. Período: {periodo}. Atribuição: último clique pago pelas UTMs do checkout (utm_content = ID do anúncio); vendas sem UTM ficam como origem desconhecida.</Banner> : <Banner tone="sim"><b>Simulação:</b> base fictícia e isolada para demonstrar filtros, séries e compensação. Nunca é somada aos dados informados. Período: {periodo}. Atribuição: último clique pago, 7 dias.</Banner>}
+    {ds().kind === 'real' ? <Banner tone="acc"><b>Dados reais</b> da Kiwify e do Gerenciador de Anúncios. Período: {periodo}. Só produtos e campanhas da Matra Digital (ajuste em Configurações › Escopo). ROAS pago usa as UTMs do checkout; venda sem UTM conta na receita total, não no ROAS.</Banner> : <Banner tone="sim"><b>Simulação:</b> base fictícia e isolada para demonstrar filtros, séries e compensação. Nunca é somada aos dados informados. Período: {periodo}. Atribuição: último clique pago, 7 dias.</Banner>}
     {ds().kind === 'real' && !ds().events.length && !ds().spend.length && <Empty title="Ainda não há dados reais" text="Configure a Kiwify e a Meta em Configurações → Integrações e clique em Sincronizar agora." action={<Btn kind="pri" onClick={() => go('configuracoes', { params: { tab: 'integracoes' } })}>Abrir integrações</Btn>} />}
     <div className="kpis">
       <button className="kpi" onClick={() => setKpi({ titulo: 'Receita líquida total (T)', formula: 'T = Σ líquido dos pedidos aprovados únicos (entrada + adicionais), menos estornos e reembolsos', linhas: [['Paga atribuída (R)', brlFmt(t.R)], ['Recompra posterior', brlFmt(t.recompra)], ['Orgânica', brlFmt(t.organico)], ['Origem desconhecida', brlFmt(t.desconhecida)], ['Pedidos aprovados', intFmt(t.pedidosAprovados)]] })}><span>Receita líquida total</span><b><Money c={t.T} /></b>{f.comparar ? <Delta cur={t.T} prev={prev?.T ?? null} /> : <em className="muted">{periodo}</em>}</button>
@@ -155,11 +155,11 @@ function SimOverview() {
     <div className="row between" style={{ marginTop: 18 }}><h2 className="sec" style={{ margin: 0 }}>Desempenho por produto</h2>
       <div className="row"><label className="row" style={{ position: 'relative' }}><Search size={15} className="muted" style={{ position: 'absolute', left: 10 }} /><input aria-label="Buscar produto ou página" placeholder="Buscar produto ou página" value={q} onChange={e => setQ(e.target.value)} style={{ paddingLeft: 32, width: 240 }} /></label>
         <Btn sm onClick={() => copy(csv(), 'CSV da seleção')}><Download size={14} />Exportar CSV</Btn></div></div>
-    <div className="tw" style={{ marginTop: 8 }}><table><thead><tr>{th('nome', 'Produto')}<th>Página</th>{th('G', 'Gasto', true)}{th('R', 'Receita atribuída', true)}{th('cpa', 'CPA', true)}{th('roas', 'ROAS', true)}{th('saldo', 'Saldo', true)}<th>Meta</th><th>Qualidade</th><th>Próxima ação</th></tr></thead><tbody>
+    <div className="tw" style={{ marginTop: 8 }}><table><thead><tr>{th('nome', 'Produto')}<th>Página</th>{th('G', 'Gasto', true)}{th('T', 'Receita total', true)}{th('R', 'Receita via anúncio (UTM)', true)}{th('cpa', 'CPA', true)}{th('roas', 'ROAS', true)}{th('saldo', 'Saldo', true)}<th>Meta</th><th>Qualidade</th><th>Próxima ação</th></tr></thead><tbody>
       {sorted.map(r => <tr key={r.id} className={'click ' + (sel === r.id ? 'sel' : '')} onClick={() => setSel(r.id)} tabIndex={0} onKeyDown={e => e.key === 'Enter' && setSel(r.id)}>
-        <td><b>{r.nome}</b></td><td className="small">{r.pagina}</td><td className="n"><Money c={r.G} /></td><td className="n"><Money c={r.R} /></td><td className="n">{r.m.cpa == null ? <span className="muted">sem valor</span> : <Money c={r.m.cpa} />}</td>
+        <td><b>{r.nome}</b></td><td className="small">{r.pagina}</td><td className="n"><Money c={r.G} /></td><td className="n"><Money c={r.T} /></td><td className="n"><Money c={r.R} />{r.cobertura != null && ds().kind === 'real' && <div className="small muted">{Math.round(r.cobertura * 100)}% das vendas com UTM</div>}</td><td className="n">{r.m.cpa == null ? <span className="muted">sem valor</span> : <Money c={r.m.cpa} />}</td>
         <td><X r={r.m.roas} /> <BandBadge m={r.m} /></td><td className="n"><Money c={r.m.saldoMidia} signed /></td><td><MetaBadge m={r.m} /></td><td><Badge tone={r.qualidade === 'Confiável' ? 'pos' : 'warn'}>{r.qualidade}</Badge></td><td className="small">{r.acao}</td></tr>)}
-      <tr className="total"><td colSpan={2}>Consolidado (dos valores originais)</td><td className="n"><Money c={cons.G} /></td><td className="n"><Money c={cons.R} /></td><td className="n">{cons.cpa == null ? '—' : <Money c={cons.cpa} />}</td><td><X r={cons.roas} /></td><td className="n"><Money c={cons.saldoMidia} signed /></td><td><MetaBadge m={cons} /></td><td colSpan={2} className="small muted">Exclui {brlFmt(t.semAlocacao)} de verba sem alocação (somada no indicador geral)</td></tr>
+      <tr className="total"><td colSpan={2}>Consolidado (dos valores originais)</td><td className="n"><Money c={cons.G} /></td><td className="n"><Money c={rows.reduce((a, r) => a + r.T, 0)} /></td><td className="n"><Money c={cons.R} /></td><td className="n">{cons.cpa == null ? '—' : <Money c={cons.cpa} />}</td><td><X r={cons.roas} /></td><td className="n"><Money c={cons.saldoMidia} signed /></td><td><MetaBadge m={cons} /></td><td colSpan={2} className="small muted">Exclui {brlFmt(t.semAlocacao)} de verba sem alocação (somada no indicador geral)</td></tr>
     </tbody></table></div>
     <div style={{ marginTop: 14 }}><GapsPanel /></div>
     <KpiDrawer k={kpi} onClose={() => setKpi(null)} />

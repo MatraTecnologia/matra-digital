@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { LayoutDashboard, Layers, Clapperboard, Megaphone, Wallet, Bot, Settings, PanelLeftClose, PanelLeftOpen, Plus, ListChecks, Menu, ArrowLeft, Radio, SlidersHorizontal, MoreHorizontal } from 'lucide-react';
-import { useApp, View, Filters, presetRange, dataDefault } from './ui/ctx';
+import { useApp, View, Filters, presetRange, dataDefault, REAL_DEFAULT } from './ui/ctx';
 import { Btn, Drawer, Badge } from './ui/kit';
 import { useStore } from './store';
 import { ds, isData, setActive } from './data/dataset';
@@ -42,7 +42,9 @@ export default function App() {
   const server = useServer();
   const { view, go, history, back, filters, setFilters } = useApp();
   if (server.mode !== 'server' && filters.base === 'reais') setTimeout(() => setFilters({ base: 'informados', preset: 'tudo', from: null, to: null }), 0);
-  setActive(filters.base === 'reais' ? 'real' : 'sim');
+  // Com o servidor no ar, a plataforma só mostra dados reais (Kiwify + Meta, no escopo da Matra Digital).
+  setActive(server.mode === 'server' || filters.base === 'reais' ? 'real' : 'sim');
+  if (server.mode === 'server' && filters.base !== 'reais') setTimeout(() => setFilters(REAL_DEFAULT()), 0);
   if (server.mode === 'checking') return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }} className="muted">Carregando Matra Digital…</div>;
   if (server.mode === 'login') return <Login />;
   return <Shell />;
@@ -115,15 +117,15 @@ export function FilterBar({ stacked }: { stacked?: boolean }) {
   const style: React.CSSProperties = stacked ? { display: 'grid', gap: 10 } : { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', padding: '10px 20px', borderBottom: '1px solid var(--line)', background: 'var(--panel)' };
   const w = stacked ? undefined : { width: 'auto' };
   return <div style={style} role="search" aria-label="Filtros da análise">
-    <div className="f"><span>Base de dados</span>
+    {server.mode !== 'server' && <div className="f"><span>Base de dados</span>
       <div className="seg" role="group" aria-label="Base de dados">
-        {server.mode === 'server' && <button aria-pressed={real} onClick={() => setBase('reais')}>Dados reais</button>}
         <button aria-pressed={f.base === 'informados'} onClick={() => setBase('informados')}>Informados</button>
         <button aria-pressed={f.base === 'simulacao'} onClick={() => setBase('simulacao')}>Simulação</button>
-      </div></div>
+      </div></div>}
     <label className="f"><span>Período</span><select style={w} value={f.preset} onChange={e => setPreset(e.target.value)}>
-      <option value="tudo">Todo o período informado</option><option value="ontem">Ontem (24 h)</option><option value="3">Últimos 3 dias completos</option>
-      <option value="7">Últimos 7 dias completos</option><option value="14">Últimos 14 dias completos</option><option value="30">Últimos 30 dias (gerencial)</option><option value="personalizado">Personalizado</option></select></label>
+      {real ? <><option value="hoje">Hoje</option><option value="ontem">Ontem</option><option value="3">Últimos 3 dias (com hoje)</option><option value="7">Últimos 7 dias (com hoje)</option><option value="14">Últimos 14 dias (com hoje)</option><option value="30">Últimos 30 dias (com hoje)</option><option value="tudo">Tudo (últimos 120 dias)</option></>
+        : <><option value="tudo">Todo o período informado</option><option value="ontem">Ontem (24 h)</option><option value="3">Últimos 3 dias completos</option><option value="7">Últimos 7 dias completos</option><option value="14">Últimos 14 dias completos</option><option value="30">Últimos 30 dias (gerencial)</option></>}
+      <option value="personalizado">Personalizado</option></select></label>
     {f.preset === 'personalizado' && <>
       <label className="f"><span>De</span><input type="date" style={w} value={f.from ?? ''} onChange={e => setFilters({ from: e.target.value || null })} /></label>
       <label className="f"><span>Até</span><input type="date" style={w} value={f.to ?? ''} onChange={e => setFilters({ to: e.target.value || null })} /></label></>}
@@ -133,7 +135,7 @@ export function FilterBar({ stacked }: { stacked?: boolean }) {
     <label className="f"><span>Canal</span><select style={w} value={f.canal} onChange={e => setFilters({ canal: e.target.value as any })} disabled={!sim} title={!sim ? 'Origem dos pedidos não separada nos dados informados' : undefined}>
       <option value="todos">Todos</option><option value="pago">Pago</option><option value="organico">Orgânico</option><option value="desconhecida">Origem desconhecida</option></select></label>
     <label className="row small" style={{ minHeight: 40 }}><input type="checkbox" checked={f.comparar} disabled={!sim || !f.from} onChange={e => setFilters({ comparar: e.target.checked })} />Comparar com período anterior</label>
-    <div className="small muted" style={{ marginLeft: stacked ? 0 : 'auto', alignSelf: 'center' }}>{real ? <><Badge tone="pos">Dados reais</Badge> Sincronizado: {d.syncLabel ? new Date(d.syncLabel).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca'}</> : sim ? <><Badge tone="sim">Simulação</Badge> Sincronizado: {d.syncLabel}</> : <>Última atualização: {INFORMED_SYNC}</>}</div>
+    <div className="small muted" style={{ marginLeft: stacked ? 0 : 'auto', alignSelf: 'center' }}>{real ? <><Badge tone="pos">Dados reais</Badge> Kiwify + Meta, só a Matra Digital · atualizado {d.syncLabel ? new Date(d.syncLabel).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca'}</> : sim ? <><Badge tone="sim">Simulação</Badge> Sincronizado: {d.syncLabel}</> : <>Última atualização: {INFORMED_SYNC}</>}</div>
     {view && null}
   </div>;
 }

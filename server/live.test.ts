@@ -6,6 +6,7 @@ import { setDriver, ensureSchema, db } from './db';
 import { geocode, geocodeBuyer, buyerCountry } from './geo';
 import { signJwt, gaLive } from './ga4';
 import { liveSnapshot, spDayStart, channelOf } from './live';
+import { invalidateScope } from './scope';
 import { normalizeSale, upsertOrder } from './kiwify';
 import { simulateLive, conversion } from '../src/lib/live';
 
@@ -107,7 +108,8 @@ describe('Instantâneo do dia', () => {
     await upsertOrder(normalizeSale({ ...sale, order_id: 'K-2', order_status: 'waiting_payment', approved_date: null, Customer: { state: 'SP' }, TrackingParameters: {} })!, 'webhook', {});
     const [raw] = await db()('select raw from orders where order_id = $1', ['K-1']); expect(JSON.stringify(raw)).not.toContain('fulana');
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now);
-    await db()('insert into meta_insights (date, ad_id, spend_cents) values ($1, $2, $3)', [today, 'ad-1', 1500]);
+    await db()('insert into meta_insights (date, ad_id, campaign_id, campaign_name, spend_cents) values ($1, $2, $3, $4, $5), ($1, $6, $7, $8, $9)', [today, 'ad-1', 'c-run', 'INFO - RUN5KM | Brasil', 1500, 'ad-2', 'c-spot', '[SPOTFORM] Vendas', 9900]);
+    invalidateScope();
     const s = await liveSnapshot(now);
     expect(s.kiwify).toMatchObject({ liquido: 2391, aprovados: 1, pendentes: 1 });
     expect(s.meta.gastoHoje).toBe(1500);

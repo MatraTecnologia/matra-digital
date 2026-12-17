@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { CheckCircle2, AlertTriangle, Copy } from 'lucide-react';
 import { ds } from '../data/dataset';
-import { addDays } from '../lib/format';
+import { addDays, todaySP } from '../lib/format';
 import { Dialog, Btn } from './kit';
 
 export type Base = 'informados' | 'simulacao' | 'reais';
@@ -11,14 +11,20 @@ export type Params = { campaignId?: string; adId?: string; productId?: string; o
 export type View = 'visao-geral' | 'ao-vivo' | 'operacoes' | 'nova-operacao' | 'conteudo' | 'trafego' | 'vendas' | 'hermes' | 'configuracoes';
 export const VIEWS: View[] = ['visao-geral', 'ao-vivo', 'operacoes', 'nova-operacao', 'conteudo', 'trafego', 'vendas', 'hermes', 'configuracoes'];
 
+/** Na base real, os períodos terminam hoje (tempo real); na simulação, no último dia completo da base. */
 export function presetRange(p: string): { from: string | null; to: string | null } {
-  const end = ds().end;
-  const n = { ontem: 1, '3': 3, '7': 7, '14': 14, '30': 30 }[p];
+  const real = ds().kind === 'real';
+  const today = todaySP();
+  if (p === 'hoje') return { from: today, to: today };
+  if (p === 'ontem') { const y = real ? addDays(today, -1) : ds().end; return { from: y, to: y }; }
+  const end = real ? today : ds().end;
+  const n = { '3': 3, '7': 7, '14': 14, '30': 30 }[p];
   if (!n) return { from: null, to: null };
   return { from: addDays(end, -(n - 1)), to: end };
 }
 export const DEFAULT_FILTERS: Filters = { base: 'informados', preset: 'tudo', from: null, to: null, nicho: '', pageId: '', productId: '', canal: 'todos', comparar: false };
 export const dataDefault = (base: 'simulacao' | 'reais'): Filters => ({ ...DEFAULT_FILTERS, base, preset: '7', ...presetRange('7') });
+export const REAL_DEFAULT = (): Filters => ({ ...DEFAULT_FILTERS, base: 'reais', preset: '7', ...presetRange('7') });
 
 type Toast = { id: number; text: string; tone: 'ok' | 'warn' };
 type Ctx = {

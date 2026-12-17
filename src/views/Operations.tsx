@@ -8,6 +8,8 @@ import { brlFmt, todaySP, uid, intFmt } from '../lib/format';
 import { missingByPage } from '../lib/contentOps';
 import { simRecs } from '../lib/analytics';
 import { pageGoals } from '../lib/finance';
+import { useServer } from '../server-client';
+import { RealProducts, RealNiches } from './Scope';
 
 type T = 'ops' | 'nichos' | 'paginas' | 'produtos' | 'funis';
 export default function Operations() {
@@ -15,7 +17,7 @@ export default function Operations() {
   const tab = (params.tab as T) ?? 'ops';
   return <>
     <Tabs<T> value={tab} onChange={t => setParams({ ...params, tab: t })} tabs={[{ id: 'ops', label: 'Operações' }, { id: 'nichos', label: 'Nichos' }, { id: 'paginas', label: 'Páginas' }, { id: 'produtos', label: 'Produtos e ofertas' }, { id: 'funis', label: 'Funis' }]} />
-    {tab === 'ops' && <OpsList />}{tab === 'nichos' && <Nichos />}{tab === 'paginas' && <Paginas />}{tab === 'produtos' && <Produtos />}{tab === 'funis' && <Funis />}
+    {tab === 'ops' && <OpsList />}{tab === 'nichos' && <NichosTab />}{tab === 'paginas' && <Paginas />}{tab === 'produtos' && <ProdutosTab />}{tab === 'funis' && <Funis />}
   </>;
 }
 
@@ -34,6 +36,20 @@ function OpsList() {
   </tbody></table></div>;
 }
 
+function NichosTab() { return useServer().mode === 'server' ? <RealNiches /> : <Nichos />; }
+function ProdutosTab() {
+  const live = useServer().mode === 'server';
+  const { go } = useApp();
+  const planejados = useStore(s => s.products.filter(p => p.status !== 'ativo'));
+  const cand = useMemo(() => simRecs().filter(r => r.id.startsWith('exp-')), []);
+  if (!live) return <Produtos />;
+  return <><RealProducts />
+    {planejados.length > 0 && <section className="panel" style={{ marginTop: 14 }}><h2>Planejados (ainda sem produto na Kiwify)</h2>{planejados.map(p => <div key={p.id} className="row small"><span className="grow">{p.nome}</span><span className="muted">{p.nicho}</span></div>)}</section>}
+    <section className="panel" style={{ marginTop: 14 }}><header><h2>Qual oferta posso replicar em outra página?</h2></header>
+      {cand.length ? cand.map(c => <div key={c.id} className="row between card" style={{ marginTop: 6 }}><div><b>{c.titulo}</b><div className="small muted">{c.evidencia.join(' · ')}</div></div><Btn sm onClick={() => go('nova-operacao')}><Repeat2 size={14} />Duplicar para outra página</Btn></div>)
+        : <p className="small muted">Nenhuma campanha ficou na meta de ROAS pago por duas semanas seguidas com vendas rastreadas por UTM. Sem UTM nos anúncios, o Hermes não consegue confirmar qual oferta replicar.</p>}
+    </section></>;
+}
 function Nichos() {
   const pages = useStore(s => s.pages);
   const products = useStore(s => s.products);

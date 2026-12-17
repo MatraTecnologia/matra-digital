@@ -101,7 +101,12 @@ const localSubs = new Set<() => void>();
 export function onLocalChange(cb: () => void) { localSubs.add(cb); return () => localSubs.delete(cb); }
 export function setState(next: State) { state = next; persist(); subs.forEach(f => f()); localSubs.forEach(f => f()); }
 /** Estado vindo do servidor: aplica sem disparar novo salvamento. */
-export function setRemoteState(next: State) { state = { ...seed(), ...next }; persist(); subs.forEach(f => f()); }
+export function setRemoteState(next: State) {
+  state = { ...seed(), ...next };
+  // Limpa o link fictício do exemplo inicial: checkout real só entra quando alguém o associa.
+  for (const o of state.ops) if (o.funnel.checkoutUrl?.includes('checkout.exemplo')) o.funnel.checkoutUrl = '';
+  persist(); subs.forEach(f => f());
+}
 export function update(fn: (draft: State) => void) { const d = structuredClone(state); fn(d); setState(d); }
 export function resetDemo() { setState(seed()); }
 function shallowEq(a: any, b: any): boolean {

@@ -37,7 +37,8 @@ async function enter(user: SUser) {
   await loadState();
   void loadData();
   void loadStatus();
-  setInterval(() => { void loadData(); }, 5 * 60_000);
+  setInterval(() => { void loadData(); }, 60_000);
+  window.addEventListener('md-reload-data', () => { void loadData(); });
   window.addEventListener('focus', () => { void loadState(); });
 }
 export async function login(email: string, password: string) { const j = await api('auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }); await enter(j.user); }

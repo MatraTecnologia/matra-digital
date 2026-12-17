@@ -60,12 +60,32 @@ describe('Backend Matra Digital', () => {
     const ev = await db()('select count(*)::int as n from order_events where signature_ok = false'); expect(ev[0].n).toBe(1);
   });
   it('base real: atribuição pela UTM do anúncio, orgânico e sem origem, sem duplicar', async () => {
-    await db()(`insert into meta_insights (date, ad_id, campaign_id, campaign_name, adset_id, adset_name, ad_name, spend_cents, impressions, link_clicks, landing_views, initiated) values ('2026-12-10','ad1','c1','Run | Aberto','s1','Aberto','A1', 1500, 1000, 40, 30, 5)`);
+    await db()(`insert into meta_insights (date, ad_id, campaign_id, campaign_name, adset_id, adset_name, ad_name, spend_cents, impressions, link_clicks, landing_views, initiated) values ('2026-12-10','ad1','c1','INFO - RUN5KM | Aberto','s1','Aberto','A1', 1500, 1000, 40, 30, 5)`);
     const inp = await loadRealInput(400);
     const d = buildReal({ ...inp, today: '2026-12-15' });
     const byId = Object.fromEntries(d.events.map(e => [e.orderId, e]));
     expect(byId.K1.claims[0].campaignId).toBe('c1'); expect(byId.K2.organicPageId).toBe('org-instagram'); expect(byId.K3.claims.length).toBe(0); expect(byId.K3.organicPageId).toBeUndefined();
     expect(byId.K4.status).toBe('reembolsado'); expect(d.campaigns[0].productId).toBe('p-run'); expect(d.spend[0].cents).toBe(1500);
+  });
+  it('escopo da operação: só produtos e campanhas da Matra Digital, com ajuste manual auditado', async () => {
+    await db()(`insert into orders (order_id, status, product_id, product_name, created_at, approved_at, net_cents, gross_cents, source) values ('S1','paid','p-spot','SpotForm Mensal', now(), now(), 9000, 9700, 'api'), ('I1','paid','p-iron','Ironman explicado', now(), now(), 2400, 2990, 'api')`);
+    await db()(`insert into products (id, name) values ('p-spot','SpotForm Mensal'), ('p-iron','Ironman explicado') on conflict do nothing`);
+    await db()(`insert into meta_insights (date, ad_id, campaign_id, campaign_name, adset_id, adset_name, ad_name, spend_cents) values (current_date,'ad9','c9','[SPOTFORM - QUIZZ] [CAMP. VENDA]','s9','x','A9', 5000), (current_date,'ad8','c8','INFO - IRON MAN | Brasil','s8','y','A8', 700)`);
+    (await import('./scope')).invalidateScope();
+    let inp = await loadRealInput(400);
+    expect(inp.orders.map(o => o.order_id)).not.toContain('S1'); expect(inp.orders.map(o => o.order_id)).toContain('I1');
+    expect(inp.insights.map(i => i.campaign_id)).toEqual(expect.arrayContaining(['c1', 'c8'])); expect(inp.insights.map(i => i.campaign_id)).not.toContain('c9');
+    expect(inp.settings.find(s => s.campaign_id === 'c8')?.product_id).toBe('p-iron');
+    const live = (await call('GET', 'live')).body; expect(live.meta.gastoHoje).toBe(700);
+    const sc = (await call('GET', 'scope')).body;
+    expect(sc.produtos.find((p: any) => p.id === 'p-iron')).toMatchObject({ incluido: true, operacao: 'Ironman', auto: true });
+    expect(sc.campanhas.find((c: any) => c.id === 'c9').incluido).toBe(false);
+    expect((await call('PUT', 'scope/product', { id: 'p-spot', incluido: true, operacao: 'SpotForm' })).status).toBe(200);
+    expect((await call('PUT', 'scope/campaign', { id: 'c9', incluido: true })).status).toBe(400);
+    await (await import('./scope')).invalidateScope();
+    inp = await loadRealInput(400); expect(inp.orders.map(o => o.order_id)).toContain('S1');
+    await call('PUT', 'scope/product', { id: 'p-spot', incluido: null, operacao: null });
+    const au = await db()(`select count(*)::int as n from audit where action like 'Escopo%'`); expect(au[0].n).toBe(2);
   });
   it('MCP do Hermes: autenticação, initialize, ferramentas e propostas que exigem aprovação', async () => {
     const H = { authorization: 'Bearer ' + 'h'.repeat(32) };

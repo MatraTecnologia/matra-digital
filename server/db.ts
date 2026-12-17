@@ -34,6 +34,9 @@ export const SCHEMA = [
   `create table if not exists hermes_recs (id text primary key, created_at timestamptz not null default now(), severity text not null, title text not null, evidence jsonb not null default '[]', action text not null, needs_approval boolean not null default false, campaign_id text, ad_id text, impact_cents int, status text not null default 'aberta', decided_by text, decided_at timestamptz, decision_note text)`,
   `create table if not exists actions (id text primary key, key text unique not null, kind text not null, target_id text not null, target_name text, payload jsonb, status text not null default 'proposta', reason text, requested_by text not null, approved_by text, result text, created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
   `create table if not exists audit (id bigserial primary key, ts timestamptz not null default now(), author text not null, action text not null, target text, reason text, before text, after text, effect text)`,
+  `alter table products add column if not exists included boolean`,
+  `alter table products add column if not exists operation text`,
+  `alter table campaign_settings add column if not exists included boolean`,
 ];
 let schemaReady: Promise<void> | null = null;
 export function ensureSchema() {
