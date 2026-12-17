@@ -6,6 +6,11 @@ export const metaConfigured = () => !!(process.env.META_ACCESS_TOKEN && process.
 export const metaWriteEnabled = () => process.env.META_WRITE_ENABLED === 'true';
 const accounts = () => (process.env.META_AD_ACCOUNT_IDS ?? '').split(',').map(s => s.trim()).filter(Boolean).map(a => (a.startsWith('act_') ? a : `act_${a}`));
 
+export async function testMeta() {
+  const out = [] as { conta: string; nome?: string; moeda?: string; status?: number; erro?: string }[];
+  for (const acc of accounts()) { try { const j = await graph(acc, { fields: 'name,currency,account_status' }); out.push({ conta: acc, nome: j.name, moeda: j.currency, status: j.account_status }); } catch (e: any) { out.push({ conta: acc, erro: e.message }); } }
+  return out;
+}
 async function graph(path: string, params: Record<string, string> = {}, method: 'GET' | 'POST' = 'GET'): Promise<any> {
   if (!metaConfigured()) throw new HttpError(503, 'Meta não configurada (META_ACCESS_TOKEN, META_AD_ACCOUNT_IDS)');
   const url = path.startsWith('https://') ? new URL(path) : new URL(`https://graph.facebook.com/${ver()}/${path}`);

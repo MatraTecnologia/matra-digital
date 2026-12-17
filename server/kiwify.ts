@@ -81,6 +81,13 @@ export async function upsertOrder(o: NormOrder, source: 'api' | 'webhook', raw: 
 }
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
+/** Teste de leitura: token + uma página de vendas dos últimos 30 dias, sem gravar nada. */
+export async function testKiwify() {
+  await kvSet('kiwify_token', { token: '', exp: 0 });
+  const qs = new URLSearchParams({ start_date: day(new Date(Date.now() - 30 * 864e5)), end_date: day(new Date()), page_size: '1', page_number: '1' });
+  const j = await kfetch(`/sales?${qs}`);
+  return { vendas30d: Number(j.pagination?.count ?? (j.data ?? j.sales ?? []).length) };
+}
 /** Busca vendas por janela (máx. 90 dias por chamada) e grava. Idempotente por order_id. */
 export async function syncSales(days = 7) {
   const end = new Date(); const start = new Date(Date.now() - Math.min(days, 90) * 864e5);

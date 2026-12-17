@@ -6,6 +6,7 @@ import { useApp } from '../ui/ctx';
 import { api, loadData, loadStatus, useServer, SUser } from '../server-client';
 import { brlFmt, parseBRL } from '../lib/format';
 import { realDS } from '../data/dataset';
+import { Credentials } from './Credentials';
 
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca');
 const Ok = ({ on, yes = 'Conectado', no = 'Pendente' }: { on: boolean; yes?: string; no?: string }) => <Badge tone={on ? 'pos' : 'warn'}>{on ? yes : no}</Badge>;
@@ -25,6 +26,7 @@ export function LiveIntegrations() {
   if (!st) return <p className="muted">Carregando situação das integrações…</p>;
   const yaml = `mcp_servers:\n  matra_digital:\n    url: "${st.hermes.url}"\n    headers:\n      Authorization: "Bearer \${MATRA_DIGITAL_MCP_TOKEN}"`;
   return <div className="stack-sm">
+    {admin && <Credentials />}
     <div className="row"><Btn kind="pri" disabled={once.busy} onClick={() => sync(7)}><RefreshCw size={15} />Sincronizar agora (7 dias)</Btn><Btn disabled={once.busy} onClick={() => sync(90)}>Importar histórico (90 dias)</Btn>
       <span className="small muted">Sincronização automática diária às 06:00 {st.cron ? '' : '(CRON_SECRET pendente)'} · webhook da Kiwify em tempo real.</span></div>
     <div className="grid g3">

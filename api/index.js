@@ -5548,6 +5548,12 @@ async function upsertOrder(o, source, raw) {
   if (o.product_id) await db()("insert into products (id, name) values ($1, $2) on conflict (id) do update set name = coalesce(excluded.name, products.name), updated_at = now()", [o.product_id, o.product_name ?? o.product_id]);
 }
 var day = (d2) => d2.toISOString().slice(0, 10);
+async function testKiwify() {
+  await kvSet("kiwify_token", { token: "", exp: 0 });
+  const qs = new URLSearchParams({ start_date: day(new Date(Date.now() - 30 * 864e5)), end_date: day(/* @__PURE__ */ new Date()), page_size: "1", page_number: "1" });
+  const j = await kfetch(`/sales?${qs}`);
+  return { vendas30d: Number(j.pagination?.count ?? (j.data ?? j.sales ?? []).length) };
+}
 async function syncSales(days = 7) {
   const end = /* @__PURE__ */ new Date();
   const start = new Date(Date.now() - Math.min(days, 90) * 864e5);
@@ -5619,6 +5625,18 @@ var ver = () => process.env.META_API_VERSION || "v26.0";
 var metaConfigured = () => !!(process.env.META_ACCESS_TOKEN && process.env.META_AD_ACCOUNT_IDS);
 var metaWriteEnabled = () => process.env.META_WRITE_ENABLED === "true";
 var accounts = () => (process.env.META_AD_ACCOUNT_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean).map((a2) => a2.startsWith("act_") ? a2 : `act_${a2}`);
+async function testMeta() {
+  const out = [];
+  for (const acc of accounts()) {
+    try {
+      const j = await graph(acc, { fields: "name,currency,account_status" });
+      out.push({ conta: acc, nome: j.name, moeda: j.currency, status: j.account_status });
+    } catch (e) {
+      out.push({ conta: acc, erro: e.message });
+    }
+  }
+  return out;
+}
 async function graph(path, params = {}, method = "GET") {
   if (!metaConfigured()) throw new HttpError(503, "Meta n\xE3o configurada (META_ACCESS_TOKEN, META_AD_ACCOUNT_IDS)");
   const url = path.startsWith("https://") ? new URL(path) : new URL(`https://graph.facebook.com/${ver()}/${path}`);
@@ -6159,12 +6177,12 @@ function normalizeOrders(events) {
   const seen = /* @__PURE__ */ new Set();
   let dup = 0;
   for (const e of [...events].sort((a2, b2) => a2.ts.localeCompare(b2.ts))) {
-    const key = e.orderId + "|" + e.status;
-    if (seen.has(key)) {
+    const key2 = e.orderId + "|" + e.status;
+    if (seen.has(key2)) {
       dup++;
       continue;
     }
-    seen.add(key);
+    seen.add(key2);
     const prev = map.get(e.orderId);
     map.set(e.orderId, { ...e, events: (prev?.events ?? 0) + 1, date: prev?.date ?? e.date });
   }
@@ -6462,6 +6480,12 @@ function signJwt(c, now = Math.floor(Date.now() / 1e3)) {
   return `${head}.${claim}.${sig}`;
 }
 var mem = null;
+async function resetGaToken() {
+  mem = null;
+  await kvSet("ga4_token", { token: "", exp: 0 });
+  await kvSet("ga4_live", { at: 0, data: null });
+  await kvSet("ga4_today", { at: 0, data: null });
+}
 async function token2(f) {
   if (mem && mem.exp > Date.now() + 6e4) return mem.token;
   const cached = await kvGet("ga4_token");
@@ -6814,6 +6838,128 @@ async function handleMcp(req) {
   return Response.json(batch ? out : out[0], { headers: { "cache-control": "no-store" } });
 }
 
+// server/creds.ts
+import { createCipheriv, createDecipheriv, createHash, randomBytes as randomBytes3 } from "node:crypto";
+var CRED_KEYS = ["KIWIFY_CLIENT_ID", "KIWIFY_CLIENT_SECRET", "KIWIFY_ACCOUNT_ID", "KIWIFY_AMOUNT_UNIT", "META_ACCESS_TOKEN", "META_AD_ACCOUNT_IDS", "GA4_PROPERTY_IDS", "GA4_SERVICE_ACCOUNT_JSON"];
+var SECRET_KEYS = ["KIWIFY_CLIENT_SECRET", "META_ACCESS_TOKEN", "GA4_SERVICE_ACCOUNT_JSON"];
+var KV = "integration_creds";
+var TTL = 3e4;
+var fromEnv = new Set(CRED_KEYS.filter((k) => !!process.env[k]));
+var injected = /* @__PURE__ */ new Set();
+var loadedAt = 0;
+var loadedVersion = -1;
+function key() {
+  const base = process.env.CREDS_KEY || process.env.CRON_SECRET || process.env.DATABASE_URL;
+  if (!base) throw new HttpError(503, "Defina CRON_SECRET na Vercel para guardar credenciais pelo painel");
+  return createHash("sha256").update(`matra-digital:creds:${base}`).digest();
+}
+var seal = (obj) => {
+  const iv = randomBytes3(12);
+  const c = createCipheriv("aes-256-gcm", key(), iv);
+  const ct2 = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), ct2].map((b2) => b2.toString("base64url")).join(".");
+};
+var open = (s) => {
+  const [iv, tag, ct2] = s.split(".").map((x2) => Buffer.from(x2, "base64url"));
+  const d2 = createDecipheriv("aes-256-gcm", key(), iv);
+  d2.setAuthTag(tag);
+  return JSON.parse(Buffer.concat([d2.update(ct2), d2.final()]).toString("utf8"));
+};
+async function readStored() {
+  const s = await kvGet(KV);
+  if (!s) return { values: {}, meta: null };
+  try {
+    return { values: open(s.data), meta: s };
+  } catch {
+    return { values: {}, meta: s };
+  }
+}
+async function applyCreds(force = false) {
+  if (!force && Date.now() - loadedAt < TTL) return;
+  const { values, meta } = await readStored().catch(() => ({ values: {}, meta: null }));
+  loadedAt = Date.now();
+  if (meta && meta.v === loadedVersion && !force) return;
+  loadedVersion = meta?.v ?? -1;
+  for (const k of injected) if (!fromEnv.has(k)) delete process.env[k];
+  injected.clear();
+  for (const k of CRED_KEYS) {
+    const v2 = values[k];
+    if (v2 && !fromEnv.has(k)) {
+      process.env[k] = v2;
+      injected.add(k);
+    }
+  }
+}
+var mask = (k, v2) => SECRET_KEYS.includes(k) ? k === "GA4_SERVICE_ACCOUNT_JSON" ? "arquivo JSON guardado" : `\u2022\u2022\u2022\u2022${v2.slice(-4)}` : v2;
+async function credsStatus() {
+  const { values, meta } = await readStored();
+  const out = {};
+  for (const k of CRED_KEYS) {
+    if (fromEnv.has(k)) out[k] = { origem: "vercel", valor: SECRET_KEYS.includes(k) ? "definido na Vercel" : process.env[k] ?? "" };
+    else if (values[k]) out[k] = { origem: "painel", valor: mask(k, values[k]) };
+    else out[k] = { origem: null, valor: null };
+  }
+  return { campos: out, atualizadoEm: meta?.updatedAt ?? null, atualizadoPor: meta?.updatedBy ?? null };
+}
+function normalizeCred(k, raw) {
+  const v2 = raw.trim();
+  switch (k) {
+    case "KIWIFY_AMOUNT_UNIT":
+      if (!["centavos", "reais"].includes(v2)) throw new HttpError(400, "Unidade da Kiwify: centavos ou reais");
+      return v2;
+    case "META_AD_ACCOUNT_IDS": {
+      const ids = v2.split(/[\s,;]+/).map((s) => s.replace(/^act_/, "")).filter(Boolean);
+      if (!ids.length || ids.some((s) => !/^\d{5,25}$/.test(s))) throw new HttpError(400, "Contas de an\xFAncio: s\xF3 n\xFAmeros (ex.: 123456789012345), separadas por v\xEDrgula");
+      return ids.join(",");
+    }
+    case "GA4_PROPERTY_IDS": {
+      const ids = v2.split(/[\s,;]+/).map((s) => s.replace(/^properties\//, "")).filter(Boolean);
+      if (!ids.length || ids.some((s) => !/^\d{6,15}$/.test(s))) throw new HttpError(400, "ID da propriedade do GA4: s\xF3 n\xFAmeros (n\xE3o use o G-XXXX)");
+      return ids.join(",");
+    }
+    case "GA4_SERVICE_ACCOUNT_JSON": {
+      let j;
+      try {
+        j = JSON.parse(v2);
+      } catch {
+        throw new HttpError(400, "O arquivo da conta de servi\xE7o n\xE3o \xE9 um JSON v\xE1lido");
+      }
+      if (j.type !== "service_account" || !j.client_email || !String(j.private_key ?? "").includes("PRIVATE KEY")) throw new HttpError(400, "Use o arquivo .json da chave da conta de servi\xE7o (tipo service_account)");
+      return JSON.stringify({ type: j.type, project_id: j.project_id, private_key_id: j.private_key_id, private_key: j.private_key, client_email: j.client_email });
+    }
+    case "META_ACCESS_TOKEN":
+      if (!/^[A-Za-z0-9_\-|.]{40,}$/.test(v2)) throw new HttpError(400, "Token da Meta inv\xE1lido (cole o token do usu\xE1rio do sistema, sem espa\xE7os)");
+      return v2;
+    default:
+      if (v2.length < 4 || v2.length > 300 || /\s/.test(v2)) throw new HttpError(400, `${k}: valor inv\xE1lido`);
+      return v2;
+  }
+}
+async function saveCreds(changes, author) {
+  const { values, meta } = await readStored();
+  const changed = [];
+  for (const [k, raw] of Object.entries(changes)) {
+    if (!CRED_KEYS.includes(k)) throw new HttpError(400, `Campo desconhecido: ${k}`);
+    const ck = k;
+    if (fromEnv.has(ck)) throw new HttpError(409, `${ck} est\xE1 definido na Vercel; troque por l\xE1`);
+    if (raw === null || raw === "") {
+      if (values[ck]) {
+        delete values[ck];
+        changed.push(ck);
+      }
+      continue;
+    }
+    if (typeof raw !== "string") throw new HttpError(400, `${ck}: valor inv\xE1lido`);
+    values[ck] = normalizeCred(ck, raw);
+    changed.push(ck);
+  }
+  if (changed.length) {
+    await kvSet(KV, { v: (meta?.v ?? 0) + 1, data: seal(values), updatedAt: (/* @__PURE__ */ new Date()).toISOString(), updatedBy: author });
+    await applyCreds(true);
+  }
+  return changed;
+}
+
 // server/router.ts
 var json = (body2, status = 200, headers = {}) => new Response(JSON.stringify(body2), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers } });
 async function body(req) {
@@ -6977,6 +7123,47 @@ var routes = {
     await audit(me.name, b2.rotate ? "Gerar novo token do Hermes" : "Ver token do Hermes", "MCP", "", "", "", "Real");
     return json({ token: token3 });
   },
+  "GET integrations/credentials": async (req) => {
+    await requireUser(req, "configurar");
+    return json(await credsStatus());
+  },
+  "PUT integrations/credentials": async (req) => {
+    const me = await requireUser(req, "configurar");
+    const b2 = await body(req);
+    const changed = await saveCreds(b2?.values ?? {}, me.name);
+    if (changed.some((k) => k.startsWith("KIWIFY"))) await kvSet("kiwify_token", { token: "", exp: 0 });
+    if (changed.some((k) => k.startsWith("GA4"))) await resetGaToken();
+    if (changed.length) await audit(me.name, "Atualizar credenciais de integra\xE7\xE3o", changed.join(", "), "", "", "", "Real");
+    return json({ alterados: changed, ...await credsStatus() });
+  },
+  "POST integrations/test": async (req) => {
+    const me = await requireUser(req, "configurar");
+    const b2 = await body(req);
+    const alvo = str(b2.alvo, 20);
+    let r;
+    try {
+      if (alvo === "kiwify") {
+        if (!kiwifyConfigured()) throw new HttpError(400, "Preencha client_id, client_secret e account_id da Kiwify");
+        r = await testKiwify();
+      } else if (alvo === "meta") {
+        if (!metaConfigured()) throw new HttpError(400, "Preencha o token e as contas de an\xFAncio da Meta");
+        const contas = await testMeta();
+        if (contas.every((c) => c.erro)) throw new HttpError(502, contas[0]?.erro ?? "Meta recusou");
+        r = { contas };
+      } else if (alvo === "ga4") {
+        if (!gaConfigured()) throw new HttpError(400, "Envie o arquivo .json da conta de servi\xE7o e o ID da propriedade");
+        await resetGaToken();
+        const g = await gaLive(fetch);
+        if (g.errors.length && !g.activeUsers) throw new HttpError(502, g.errors[0]);
+        r = { visitantesAgora: g.activeUsers, propriedades: g.properties, avisos: g.errors };
+      } else throw new HttpError(400, "Alvo inv\xE1lido");
+      await audit(me.name, `Testar conex\xE3o ${alvo}`, alvo, "", "", "", "OK");
+      return json({ ok: true, ...r });
+    } catch (e) {
+      await audit(me.name, `Testar conex\xE3o ${alvo}`, alvo, "", "", "", "Falhou");
+      throw e;
+    }
+  },
   "POST integrations/kiwify/webhook": async (req) => {
     const me = await requireUser(req, "configurar");
     return json(await registerWebhook(origin(req), me.name));
@@ -7054,11 +7241,11 @@ async function proposeAction(b2, author) {
   if (!kind || !target) throw new HttpError(400, "kind (pausar|ativar|verba) e target_id obrigat\xF3rios");
   const payload = kind === "verba" ? { daily_budget_cents: Math.round(Number(b2.daily_budget_cents)) } : {};
   if (kind === "verba" && !(payload.daily_budget_cents > 0)) throw new HttpError(400, "daily_budget_cents inv\xE1lido");
-  const key = `${kind}:${target}:${payload.daily_budget_cents ?? ""}`;
-  const open = await db()("select id, status from actions where key = $1", [key]);
-  if (open[0] && ["proposta", "executando"].includes(open[0].status)) return { id: open[0].id, duplicado: true, status: open[0].status };
+  const key2 = `${kind}:${target}:${payload.daily_budget_cents ?? ""}`;
+  const open2 = await db()("select id, status from actions where key = $1", [key2]);
+  if (open2[0] && ["proposta", "executando"].includes(open2[0].status)) return { id: open2[0].id, duplicado: true, status: open2[0].status };
   const id = "act-" + randomUUID2();
-  const k = open[0] ? `${key}#${Date.now()}` : key;
+  const k = open2[0] ? `${key2}#${Date.now()}` : key2;
   await db()("insert into actions (id, key, kind, target_id, target_name, payload, reason, requested_by) values ($1,$2,$3,$4,$5,$6,$7,$8)", [id, k, kind, target, str(b2.target_name, 200) || target, JSON.stringify(payload), str(b2.reason, 500), author]);
   await audit(author, `Propor ${kind}`, str(b2.target_name, 200) || target, str(b2.reason, 500), "", JSON.stringify(payload), "Aguardando aprova\xE7\xE3o");
   return { id, duplicado: false, status: "proposta" };
@@ -7070,6 +7257,7 @@ async function handle(req) {
   if (!h2) return json({ erro: "Rota n\xE3o encontrada" }, 404);
   try {
     await ensureSchema();
+    await applyCreds();
     return await h2(req, url);
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;

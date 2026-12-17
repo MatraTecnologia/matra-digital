@@ -29,6 +29,7 @@ export function signJwt(c: Creds, now = Math.floor(Date.now() / 1000)) {
   return `${head}.${claim}.${sig}`;
 }
 let mem: { token: string; exp: number } | null = null;
+export async function resetGaToken() { mem = null; await kvSet('ga4_token', { token: '', exp: 0 }); await kvSet('ga4_live', { at: 0, data: null }); await kvSet('ga4_today', { at: 0, data: null }); }
 async function token(f: typeof fetch): Promise<string> {
   if (mem && mem.exp > Date.now() + 60_000) return mem.token;
   const cached = await kvGet<{ token: string; exp: number }>('ga4_token');

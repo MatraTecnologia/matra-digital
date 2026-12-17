@@ -1,6 +1,6 @@
 // Roteador único (uma Vercel Function). Rotas: /api/<rota>.
 import { randomUUID } from 'node:crypto';
-import { db, ensureSchema, HttpError, kvGet, audit, runSync } from './db';
+import { db, ensureSchema, HttpError, kvGet, kvSet, audit, runSync } from './db';
 import { hashPassword, checkPassword, sessionCookie, clearCookie, currentUser, requireUser, bearerOk, safeEq, can, User } from './auth';
 import { kiwifyConfigured, syncSales, handleWebhook, registerWebhook } from './kiwify';
 import { metaConfigured, metaWriteEnabled, syncInsights, executeAction } from './meta';
@@ -9,6 +9,10 @@ import { handleMcp } from './mcp';
 import { liveSnapshot } from './live';
 import { gaConfigured, gaProperties, gaCreds } from './ga4';
 import { getSecret, rotateSecret, secretFromEnv } from './secrets';
+import { applyCreds, credsStatus, saveCreds } from './creds';
+import { testKiwify } from './kiwify';
+import { testMeta } from './meta';
+import { gaLive, resetGaToken } from './ga4';
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
 async function body<T = any>(req: Request): Promise<T> { try { return await req.json(); } catch { throw new HttpError(400, 'JSON inválido'); } }
@@ -127,6 +131,27 @@ const routes: Record<string, Handler> = {
     await audit(me.name, b.rotate ? 'Gerar novo token do Hermes' : 'Ver token do Hermes', 'MCP', '', '', '', 'Real');
     return json({ token });
   },
+  'GET integrations/credentials': async req => { await requireUser(req, 'configurar'); return json(await credsStatus()); },
+  'PUT integrations/credentials': async req => {
+    const me = await requireUser(req, 'configurar'); const b = await body(req);
+    const changed = await saveCreds(b?.values ?? {}, me.name);
+    if (changed.some(k => k.startsWith('KIWIFY'))) await kvSet('kiwify_token', { token: '', exp: 0 });
+    if (changed.some(k => k.startsWith('GA4'))) await resetGaToken();
+    if (changed.length) await audit(me.name, 'Atualizar credenciais de integração', changed.join(', '), '', '', '', 'Real');
+    return json({ alterados: changed, ...(await credsStatus()) });
+  },
+  'POST integrations/test': async req => {
+    const me = await requireUser(req, 'configurar'); const b = await body(req); const alvo = str(b.alvo, 20);
+    let r: unknown;
+    try {
+      if (alvo === 'kiwify') { if (!kiwifyConfigured()) throw new HttpError(400, 'Preencha client_id, client_secret e account_id da Kiwify'); r = await testKiwify(); }
+      else if (alvo === 'meta') { if (!metaConfigured()) throw new HttpError(400, 'Preencha o token e as contas de anúncio da Meta'); const contas = await testMeta(); if (contas.every(c => c.erro)) throw new HttpError(502, contas[0]?.erro ?? 'Meta recusou'); r = { contas }; }
+      else if (alvo === 'ga4') { if (!gaConfigured()) throw new HttpError(400, 'Envie o arquivo .json da conta de serviço e o ID da propriedade'); await resetGaToken(); const g = await gaLive(fetch); if (g.errors.length && !g.activeUsers) throw new HttpError(502, g.errors[0]); r = { visitantesAgora: g.activeUsers, propriedades: g.properties, avisos: g.errors }; }
+      else throw new HttpError(400, 'Alvo inválido');
+      await audit(me.name, `Testar conexão ${alvo}`, alvo, '', '', '', 'OK');
+      return json({ ok: true, ...(r as object) });
+    } catch (e: any) { await audit(me.name, `Testar conexão ${alvo}`, alvo, '', '', '', 'Falhou'); throw e; }
+  },
   'POST integrations/kiwify/webhook': async req => { const me = await requireUser(req, 'configurar'); return json(await registerWebhook(origin(req), me.name)); },
   'PUT campaign-settings': async req => {
     const me = await requireUser(req, 'propor-midia'); const b = await body(req);
@@ -201,7 +226,7 @@ export async function handle(req: Request): Promise<Response> {
   const route = (url.searchParams.get('route') ?? url.pathname.replace(/^\/api\/?/, '')).replace(/\/+$/, '');
   const h = routes[`${req.method} ${route}`];
   if (!h) return json({ erro: 'Rota não encontrada' }, 404);
-  try { await ensureSchema(); return await h(req, url); }
+  try { await ensureSchema(); await applyCreds(); return await h(req, url); }
   catch (e: any) {
     const status = e instanceof HttpError ? e.status : 500;
     if (status >= 500) console.error('[api]', route, e);
