@@ -8,6 +8,7 @@ import { brlFmt, todaySP, uid, intFmt } from '../lib/format';
 import { missingByPage } from '../lib/contentOps';
 import { simRecs } from '../lib/analytics';
 import { pageGoals } from '../lib/finance';
+import { ds } from '../data/dataset';
 import { useServer } from '../server-client';
 import { RealProducts, RealNiches } from './Scope';
 
@@ -41,7 +42,7 @@ function ProdutosTab() {
   const live = useServer().mode === 'server';
   const { go } = useApp();
   const planejados = useStore(s => s.products.filter(p => p.status !== 'ativo'));
-  const cand = useMemo(() => simRecs().filter(r => r.id.startsWith('exp-')), []);
+  const cand = useMemo(() => simRecs().filter(r => r.id.startsWith('exp-')), [ds().id]);
   if (!live) return <Produtos />;
   return <><RealProducts />
     {planejados.length > 0 && <section className="panel" style={{ marginTop: 14 }}><h2>Planejados (ainda sem produto na Kiwify)</h2>{planejados.map(p => <div key={p.id} className="row small"><span className="grow">{p.nome}</span><span className="muted">{p.nicho}</span></div>)}</section>}
@@ -87,7 +88,7 @@ function Paginas() {
 function Produtos() {
   const products = useStore(s => s.products);
   const { go } = useApp();
-  const cand = useMemo(() => simRecs().filter(r => r.id.startsWith('exp-')), []);
+  const cand = useMemo(() => simRecs().filter(r => r.id.startsWith('exp-')), [ds().id]);
   return <>
     <div className="tw"><table><thead><tr><th>Produto</th><th>Nicho</th><th>Subcategoria</th><th>Status</th><th className="n">Preço</th><th></th></tr></thead><tbody>
       {products.map(p => <tr key={p.id}><td><b>{p.nome}</b></td><td>{p.nicho}</td><td>{p.subcategoria}</td><td><Badge tone={p.status === 'ativo' ? 'pos' : 'neutral'}>{p.status === 'ativo' ? 'Ativo' : p.status === 'planejado' ? 'Planejado' : 'Rascunho'}</Badge></td><td className="n">{p.precoCents ? brlFmt(p.precoCents) : 'a definir'}</td>
