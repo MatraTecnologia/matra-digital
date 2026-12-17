@@ -59,7 +59,8 @@ describe('Google Analytics 4', () => {
       const k = prop === '111' ? 1 : 2;
       if (dims === 'countryId,country,city,deviceCategory') return new Response(JSON.stringify({ rows: [row(['BR', 'Brazil', 'Londrina', 'mobile'], [3 * k]), row(['BR', 'Brazil', '(not set)', 'desktop'], [1]), row(['PT', 'Portugal', 'Lisbon', 'mobile'], [1])], totals: [{ dimensionValues: [], metricValues: [{ value: String(3 * k + 2) }] }] }));
       if (dims === 'minutesAgo') return new Response(JSON.stringify({ rows: [row(['00'], [2]), row(['05'], [k])] }));
-      if (dims === 'eventName,unifiedScreenName') return new Response(JSON.stringify({ rows: [row(['page_view', 'Página de vendas'], [10, 4]), row(['begin_checkout', 'Checkout'], [2, 2]), row(['scroll', 'x'], [9, 9])] }));
+      if (dims === 'eventName') return new Response(JSON.stringify({ rows: [row(['page_view'], [10]), row(['begin_checkout'], [2]), row(['scroll'], [9])] }));
+      if (dims === 'unifiedScreenName') return new Response(JSON.stringify({ rows: [row(['Página de vendas'], [4])] }));
       if (dims === 'sessionSourceMedium') return new Response(JSON.stringify({ rows: [row(['FB / pago'], [20 * k, 15]), row(['instagram / bio'], [5, 4])], totals: [{ dimensionValues: [], metricValues: [{ value: String(20 * k + 5) }, { value: '19' }] }] }));
       return new Response('{}', { status: 400 });
     }) as any;
@@ -76,7 +77,7 @@ describe('Google Analytics 4', () => {
     expect(out.today).toMatchObject({ sessions: 70, users: 38 });
     expect(out.today!.sources[0]).toEqual({ source: 'FB / pago', sessions: 60 });
     expect(calls.every(c => c.auth === 'Bearer tok-1')).toBe(true);
-    expect(calls.filter(c => c.url.endsWith(':runRealtimeReport'))).toHaveLength(6);
+    expect(calls.filter(c => c.url.endsWith(':runRealtimeReport'))).toHaveLength(8);
   });
 
   it('erro de uma propriedade não derruba as outras', async () => {

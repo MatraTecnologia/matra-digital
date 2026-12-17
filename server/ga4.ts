@@ -67,12 +67,17 @@ export async function gaLive(f: typeof fetch = fetch, opts: { withToday?: boolea
   const out: GaLive = { properties: props, activeUsers: 0, byMinute: Array(30).fill(0), points: [], countries: [], cities: [], pages: [], devices: [], events: {}, today: opts.withToday ? { sessions: 0, users: 0, sources: [] } : null, errors: [] };
   const geo = new Map<string, LivePoint>(); const ctry = new Map<string, { code: string; name: string; users: number }>(); const pages = new Map<string, number>(); const dev = new Map<string, number>(); const src = new Map<string, number>();
   await Promise.all(props.map(async p => {
-    try {
-      const [g, m, e] = await Promise.all([
-        call(f, p, 'runRealtimeReport', { dimensions: [{ name: 'countryId' }, { name: 'country' }, { name: 'city' }, { name: 'deviceCategory' }], metrics: [{ name: 'activeUsers' }], limit: '2000', metricAggregations: ['TOTAL'] }),
-        call(f, p, 'runRealtimeReport', { dimensions: [{ name: 'minutesAgo' }], metrics: [{ name: 'activeUsers' }], limit: '30' }),
-        call(f, p, 'runRealtimeReport', { dimensions: [{ name: 'eventName' }, { name: 'unifiedScreenName' }], metrics: [{ name: 'eventCount' }, { name: 'activeUsers' }], limit: '500' }),
-      ]);
+    // Cada consulta é independente: se o Google recusar uma, as outras continuam aparecendo.
+    const errs = new Map<string, string[]>();
+    const q = async (label: string, method: 'runRealtimeReport' | 'runReport', body: unknown) => { try { return await call(f, p, method, body); } catch (x: any) { errs.set(x.message, [...(errs.get(x.message) ?? []), label]); return null; } };
+    const [g, m, e, pg] = await Promise.all([
+      q('local', 'runRealtimeReport', { dimensions: [{ name: 'countryId' }, { name: 'country' }, { name: 'city' }, { name: 'deviceCategory' }], metrics: [{ name: 'activeUsers' }], limit: '2000', metricAggregations: ['TOTAL'] }),
+      q('por minuto', 'runRealtimeReport', { dimensions: [{ name: 'minutesAgo' }], metrics: [{ name: 'activeUsers' }], limit: '30' }),
+      // No tempo real, eventName só combina com eventCount; páginas vêm de unifiedScreenName + screenPageViews.
+      q('eventos', 'runRealtimeReport', { dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }], limit: '200' }),
+      q('páginas', 'runRealtimeReport', { dimensions: [{ name: 'unifiedScreenName' }], metrics: [{ name: 'screenPageViews' }], limit: '200' }),
+    ]);
+    if (g) {
       out.activeUsers += Number(g.totals?.[0]?.metricValues?.[0]?.value) || rows(g).reduce((a, r) => a + r.m[0], 0);
       for (const r of rows(g)) {
         const [cc, country, city, device] = r.d; const u = r.m[0];
@@ -81,19 +86,19 @@ export async function gaLive(f: typeof fetch = fetch, opts: { withToday?: boolea
         const k = `${cc}|${city}`; const ex = geo.get(k);
         if (ex) ex.users += u; else { const pt = geocode(cc, city); if (pt) geo.set(k, { lat: pt.lat, lon: pt.lon, city: city && city !== '(not set)' ? city : '', country, countryCode: cc, users: u, precision: pt.precision }); }
       }
-      for (const r of rows(m)) { const i = Number(r.d[0]); if (i >= 0 && i < 30) out.byMinute[i] += r.m[0]; }
-      for (const r of rows(e)) {
-        const [ev, title] = r.d;
-        if (FUNNEL_EVENTS.includes(ev)) out.events[ev] = (out.events[ev] ?? 0) + r.m[0];
-        if (ev === 'page_view') pages.set(title || '(sem título)', (pages.get(title || '(sem título)') ?? 0) + r.m[1]);
-      }
-      if (opts.withToday) {
-        const t = await call(f, p, 'runReport', { dateRanges: [{ startDate: 'today', endDate: 'today' }], dimensions: [{ name: 'sessionSourceMedium' }], metrics: [{ name: 'sessions' }, { name: 'activeUsers' }], limit: '50', metricAggregations: ['TOTAL'] });
+    }
+    if (m) for (const r of rows(m)) { const i = Number(r.d[0]); if (i >= 0 && i < 30) out.byMinute[i] += r.m[0]; }
+    if (e) for (const r of rows(e)) { const ev = r.d[0]; if (FUNNEL_EVENTS.includes(ev)) out.events[ev] = (out.events[ev] ?? 0) + r.m[0]; }
+    if (pg) for (const r of rows(pg)) { const t = r.d[0] || '(sem título)'; pages.set(t, (pages.get(t) ?? 0) + r.m[0]); }
+    if (opts.withToday) {
+      const t = await q('hoje', 'runReport', { dateRanges: [{ startDate: 'today', endDate: 'today' }], dimensions: [{ name: 'sessionSourceMedium' }], metrics: [{ name: 'sessions' }, { name: 'activeUsers' }], limit: '50', metricAggregations: ['TOTAL'] });
+      if (t) {
         out.today!.sessions += Number(t.totals?.[0]?.metricValues?.[0]?.value) || rows(t).reduce((a, r) => a + r.m[0], 0);
         out.today!.users += Number(t.totals?.[0]?.metricValues?.[1]?.value) || 0;
         for (const r of rows(t)) src.set(r.d[0], (src.get(r.d[0]) ?? 0) + r.m[0]);
       }
-    } catch (x: any) { out.errors.push(x.message); }
+    }
+    for (const [msg, labels] of errs) out.errors.push(`${msg} (${labels.join(', ')})`);
   }));
   out.points = [...geo.values()].sort((a, b) => b.users - a.users);
   out.countries = [...ctry.values()].sort((a, b) => b.users - a.users);
