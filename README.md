@@ -47,3 +47,13 @@ Tela `#ao-vivo`: globo com visitantes dos últimos 30 min (Google Analytics 4, D
 4. Funil: envie `begin_checkout` e `purchase` da página de vendas.
 
 Localização: cidade estimada pelo IP no GA4 e cidade/UF informadas no checkout da Kiwify, geocodificadas localmente (GeoNames, CC BY 4.0, `server/geo/cities.json`, gerado por `scripts/build-geo.cjs`). Nome, e-mail, documento e endereço do comprador não são lidos. O Hermes ganhou a ferramenta `ao_vivo`.
+
+## Instagram automático (Conteúdo › Instagram automático)
+
+1. **Contas:** o painel lista as contas de Instagram ligadas às páginas que o token da Meta alcança. O token precisa de `instagram_basic` e `instagram_content_publish` e a página precisa estar atribuída ao usuário do sistema.
+2. **Pautas:** banco inicial em `server/pautas/banco.json` (formato "4 treinos": 13 falas, uma por cena). Novas pautas entram pelo painel (`POST /api/instagram/pauta`) ou pelo Hermes/Muse (ferramenta MCP `instagram_nova_pauta`).
+3. **Fila:** cada conta com postagem automática ligada ganha posts nos horários dela (fuso de Brasília) para as próximas 48 h.
+4. **Vídeo:** o workflow `.github/workflows/reels.yml` roda a cada 30 min. Pega o post (`automation/claim`, que já traz a narração do ElevenLabs com o tempo de cada letra), renderiza com `render/run.py` (cenas sincronizadas com a fala), envia ao Vercel Blob com token de cliente de 20 min e devolve (`automation/done`).
+5. **Publicação:** `automation/tick` publica como Reel o que venceu (container → processamento → `media_publish`) e tenta de novo até 3 vezes. O cron diário da Vercel também chama o tick.
+6. **Segurança:** o GitHub não guarda segredo. O painel confere o token OIDC do Actions (repositório `MatraTecnologia/matra-digital`, branch `main`).
+7. **Muse ou Hermes:** conector personalizado em `https://matra-digital.vercel.app/api/mcp` com o header `Authorization: Bearer <HERMES_MCP_TOKEN>`. As ferramentas são `instagram_contas`, `instagram_fila`, `instagram_nova_pauta` e `instagram_pausar`.

@@ -3,10 +3,10 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { kvGet, kvSet, HttpError } from './db';
 
-export const CRED_KEYS = ['KIWIFY_CLIENT_ID', 'KIWIFY_CLIENT_SECRET', 'KIWIFY_ACCOUNT_ID', 'KIWIFY_AMOUNT_UNIT', 'META_ACCESS_TOKEN', 'META_AD_ACCOUNT_IDS', 'GA4_PROPERTY_IDS', 'GA4_SERVICE_ACCOUNT_JSON'] as const;
+export const CRED_KEYS = ['KIWIFY_CLIENT_ID', 'KIWIFY_CLIENT_SECRET', 'KIWIFY_ACCOUNT_ID', 'KIWIFY_AMOUNT_UNIT', 'META_ACCESS_TOKEN', 'META_AD_ACCOUNT_IDS', 'GA4_PROPERTY_IDS', 'GA4_SERVICE_ACCOUNT_JSON', 'ELEVENLABS_API_KEY'] as const;
 export type CredKey = typeof CRED_KEYS[number];
 /** Segredos nunca voltam ao navegador; os demais são identificadores e aparecem por inteiro. */
-export const SECRET_KEYS: CredKey[] = ['KIWIFY_CLIENT_SECRET', 'META_ACCESS_TOKEN', 'GA4_SERVICE_ACCOUNT_JSON'];
+export const SECRET_KEYS: CredKey[] = ['KIWIFY_CLIENT_SECRET', 'META_ACCESS_TOKEN', 'GA4_SERVICE_ACCOUNT_JSON', 'ELEVENLABS_API_KEY'];
 
 const KV = 'integration_creds';
 const TTL = 30_000;
@@ -73,6 +73,7 @@ export function normalizeCred(k: CredKey, raw: string): string {
       if (j.type !== 'service_account' || !j.client_email || !String(j.private_key ?? '').includes('PRIVATE KEY')) throw new HttpError(400, 'Use o arquivo .json da chave da conta de serviço (tipo service_account)');
       return JSON.stringify({ type: j.type, project_id: j.project_id, private_key_id: j.private_key_id, private_key: j.private_key, client_email: j.client_email });
     }
+    case 'ELEVENLABS_API_KEY': if (!/^[A-Za-z0-9_\-]{20,}$/.test(v)) throw new HttpError(400, 'Chave do ElevenLabs inválida (copie em elevenlabs.io › Developers › API Keys)'); return v;
     case 'META_ACCESS_TOKEN': if (!/^[A-Za-z0-9_\-|.]{40,}$/.test(v)) throw new HttpError(400, 'Token da Meta inválido (cole o token do usuário do sistema, sem espaços)'); return v;
     default: if (v.length < 4 || v.length > 300 || /\s/.test(v)) throw new HttpError(400, `${k}: valor inválido`); return v;
   }

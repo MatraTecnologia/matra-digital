@@ -7,6 +7,7 @@ import { metaConfigured, metaWriteEnabled, syncInsights, executeAction } from '.
 import { loadRealInput } from './data';
 import { loadScope, setProductScope, setCampaignScope } from './scope';
 import { igSync, igLastSync } from './instagram';
+import { requireActions, claim, uploadTokens, done, fail, tick, plan, ensureBank, TEMAS, addPauta } from './automation';
 import { handleMcp } from './mcp';
 import { liveSnapshot, liveStream } from './live';
 import { gaConfigured, gaProperties, gaCreds } from './ga4';
@@ -110,7 +111,9 @@ const routes: Record<string, Handler> = {
   },
   'GET cron': async req => {
     if (!(await bearerOk(req, 'CRON_SECRET'))) throw new HttpError(401, 'Não autorizado');
-    return json(await syncAll({ kiwify: 3, meta: 3 }));
+    const out: any = await syncAll({ kiwify: 3, meta: 3 });
+    try { out.instagram = await tick(); } catch (e: any) { out.instagramErro = e.message; }
+    return json(out);
   },
   'POST webhooks/kiwify': async req => json(await handleWebhook(req)),
   'GET integrations/status': async req => {
@@ -150,6 +153,13 @@ const routes: Record<string, Handler> = {
       if (alvo === 'kiwify') { if (!kiwifyConfigured()) throw new HttpError(400, 'Preencha client_id, client_secret e account_id da Kiwify'); r = await testKiwify(); }
       else if (alvo === 'meta') { if (!metaConfigured()) throw new HttpError(400, 'Preencha o token e as contas de anúncio da Meta'); const contas = await testMeta(); if (contas.every(c => c.erro)) throw new HttpError(502, contas[0]?.erro ?? 'Meta recusou'); r = { contas }; }
       else if (alvo === 'ga4') { if (!gaConfigured()) throw new HttpError(400, 'Envie o arquivo .json da conta de serviço e o ID da propriedade'); await resetGaToken(); const g = await gaLive(fetch); if (g.errors.length && !g.activeUsers) throw new HttpError(502, g.errors[0]); r = { visitantesAgora: g.activeUsers, propriedades: g.properties, avisos: g.errors }; }
+      else if (alvo === 'elevenlabs') {
+        if (!process.env.ELEVENLABS_API_KEY) throw new HttpError(400, 'Cole a chave de API do ElevenLabs');
+        const x = await fetch('https://api.elevenlabs.io/v1/user/subscription', { headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY } });
+        const j: any = await x.json().catch(() => ({}));
+        if (!x.ok) throw new HttpError(502, `ElevenLabs recusou a chave (${j?.detail?.message ?? x.status})`);
+        r = { plano: j.tier, restantes: (j.character_limit ?? 0) - (j.character_count ?? 0) };
+      }
       else throw new HttpError(400, 'Alvo inválido');
       await audit(me.name, `Testar conexão ${alvo}`, alvo, '', '', '', 'OK');
       return json({ ok: true, ...(r as object) });
@@ -181,6 +191,63 @@ const routes: Record<string, Handler> = {
     const d = await igSync();
     await audit(me.name, 'Instagram: sincronizar contas', `${d.contas.length} conta(s)`, '', '', JSON.stringify({ faltam: d.faltam, erro: d.erro }).slice(0, 300), 'Real');
     return json({ contas: d.contas.length, faltam: d.faltam, permissoes: d.permissoes, erro: d.erro, permErro: d.permErro, nomes: d.contas.map(c => '@' + c.username) });
+  },
+  // ---- automação do Instagram (GitHub Actions, autenticado por OIDC) ----
+  'POST automation/claim': async req => { await requireActions(req); return json(await claim()); },
+  'POST automation/upload': async req => { await requireActions(req); const b = await body(req); return json(await uploadTokens(str(b.id, 80))); },
+  'POST automation/done': async req => { await requireActions(req); const b = await body(req); return json(await done(str(b.id, 80), str(b.videoUrl, 500), str(b.capaUrl, 500))); },
+  'POST automation/fail': async req => { await requireActions(req); const b = await body(req); return json(await fail(str(b.id, 80), str(b.erro, 500))); },
+  'POST automation/tick': async req => { await requireActions(req); return json(await tick()); },
+  'POST automation/pending': async req => {
+    await requireActions(req);
+    const r = await db()(`select count(*)::int as n from ig_posts p join ig_accounts a on a.id = p.account_id where p.status = 'fila' and a.automacao and p.agendado_para <= now() + interval '26 hours'`);
+    return json({ pendentes: process.env.ELEVENLABS_API_KEY ? r[0].n : 0 });
+  },
+  // ---- Instagram no painel ----
+  'GET instagram/posts': async req => {
+    await requireUser(req);
+    const posts = await db()(`select p.id, p.account_id, a.username, p.titulo, p.legenda, p.agendado_para, p.status, p.video_url, p.capa_url, p.permalink, p.erro, p.tentativas, p.publicado_em
+      from ig_posts p join ig_accounts a on a.id = p.account_id where p.agendado_para > now() - interval '7 days' order by p.agendado_para limit 200`);
+    await ensureBank();
+    const pautas = await db()(`select account_id as tema, count(*) filter (where usada_em is null)::int as livres, count(*)::int as total from ig_pautas group by account_id`);
+    return json({ posts, pautas, pausado: !!(await kvGet<any>('ig_pausa'))?.pausado, ultimaRodada: await kvGet('ig_last_tick'), alerta: await kvGet('ig_alerta_pautas'), elevenlabs: !!process.env.ELEVENLABS_API_KEY, blob: !!process.env.BLOB_READ_WRITE_TOKEN });
+  },
+  'PUT instagram/account': async req => {
+    const me = await requireUser(req, 'configurar'); const b = await body(req); const id = str(b.id, 40);
+    const cur = (await db()('select * from ig_accounts where id = $1', [id]))[0];
+    if (!cur) throw new HttpError(404, 'Conta não encontrada');
+    const horarios = Array.isArray(b.horarios) ? [...new Set(b.horarios.map((h: any) => String(h)).filter((h: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(h)))].sort().slice(0, 6) : cur.horarios;
+    const nicho = b.nicho === undefined ? cur.tema?.nicho ?? null : (TEMAS as readonly string[]).includes(b.nicho) ? b.nicho : null;
+    const voice = b.voiceId === undefined ? cur.voice_id : (str(b.voiceId, 40) || null);
+    const automacao = typeof b.automacao === 'boolean' ? b.automacao : cur.automacao;
+    if (automacao && !nicho) throw new HttpError(400, 'Escolha o nicho das pautas antes de ligar a automação');
+    await db()('update ig_accounts set automacao = $2, horarios = $3, tema = $4, voice_id = $5, updated_at = now() where id = $1', [id, automacao, horarios, JSON.stringify({ ...(cur.tema ?? {}), nicho }), voice]);
+    await audit(me.name, 'Instagram: configurar conta', '@' + cur.username, '', JSON.stringify({ automacao: cur.automacao, horarios: cur.horarios, nicho: cur.tema?.nicho ?? null }), JSON.stringify({ automacao, horarios, nicho }), 'Real');
+    if (automacao) await plan();
+    return json({ ok: true });
+  },
+  'PUT instagram/pause': async req => {
+    const me = await requireUser(req, 'configurar'); const b = await body(req);
+    await kvSet('ig_pausa', { pausado: !!b.pausado, por: me.name, at: new Date().toISOString() });
+    await audit(me.name, b.pausado ? 'Instagram: pausar publicações' : 'Instagram: retomar publicações', 'Todas as contas', '', '', '', 'Real');
+    return json({ ok: true });
+  },
+  'POST instagram/post-action': async req => {
+    const me = await requireUser(req, 'configurar'); const b = await body(req); const id = str(b.id, 80); const acao = str(b.acao, 20);
+    const sql: Record<string, string> = {
+      pular: `update ig_posts set status = 'cancelado', updated_at = now() where id = $1 and status in ('fila', 'pronto', 'erro') returning id`,
+      refazer: `update ig_posts set status = 'fila', tentativas = 0, erro = null, video_url = null, capa_url = null, container_id = null, updated_at = now() where id = $1 and status in ('pronto', 'erro', 'cancelado') returning id`,
+      agora: `update ig_posts set agendado_para = now(), updated_at = now() where id = $1 and status in ('fila', 'pronto') returning id`,
+    };
+    if (!sql[acao]) throw new HttpError(400, 'Ação inválida');
+    const r = await db()(sql[acao], [id]);
+    if (!r.length) throw new HttpError(409, 'O post não está num estado que permita essa ação');
+    await audit(me.name, `Instagram: ${acao}`, id, '', '', '', 'Real');
+    return json({ ok: true });
+  },
+  'POST instagram/pauta': async req => {
+    const me = await requireUser(req, 'configurar'); const b = await body(req);
+    return json(await addPauta(b, me.name));
   },
   'GET scope': async req => { await requireUser(req); const sc = await loadScope(); return json({ produtos: sc.produtos, campanhas: sc.campanhas }); },
   'PUT scope/product': async req => {

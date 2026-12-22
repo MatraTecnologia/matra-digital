@@ -14,6 +14,8 @@ import { totals, campaignRows, adRows, comp, simRecs, ordersInScope } from '../s
 import { windowRange, BAND_LABEL, netTotal } from '../src/lib/hermes';
 import { proposeAction, syncAll } from './router';
 import { liveSnapshot } from './live';
+import { addPauta, TEMAS } from './automation';
+import { kvSet } from './db';
 
 const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const reais = (c: number | null | undefined) => (c == null ? null : Math.round(c) / 100);
@@ -77,6 +79,21 @@ const TOOLS: Tool[] = [
   { name: 'sincronizar', description: 'Busca dados novos da Kiwify e do Gerenciador de Anúncios (Meta).',
     inputSchema: { type: 'object', properties: { dias: { type: 'integer', minimum: 1, maximum: 30, default: 3 } } },
     run: async a => syncAll({ kiwify: a.dias ?? 3, meta: a.dias ?? 3 }) },
+  { name: 'instagram_contas', description: 'Contas do Instagram ligadas ao painel: @usuário, seguidores, se a postagem automática está ligada, nicho das pautas e horários (Brasília).',
+    inputSchema: { type: 'object', properties: {} },
+    run: async () => db()('select username, followers, posts, connected, automacao, horarios, tema->>\'nicho\' as nicho from ig_accounts order by automacao desc, username') },
+  { name: 'instagram_fila', description: 'Posts do Instagram dos últimos 7 dias e dos próximos: título, conta, horário, situação (fila, gerando, pronto, publicando, publicado, erro, cancelado) e link do post publicado. Também diz quantas pautas livres restam por nicho.',
+    inputSchema: { type: 'object', properties: {} },
+    run: async () => ({
+      posts: await db()(`select a.username, p.titulo, to_char(p.agendado_para at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as quando, p.status, p.permalink, p.erro from ig_posts p join ig_accounts a on a.id = p.account_id where p.agendado_para > now() - interval '7 days' order by p.agendado_para limit 100`),
+      pautasLivres: await db()(`select account_id as nicho, count(*) filter (where usada_em is null)::int as livres from ig_pautas group by account_id`),
+    }) },
+  { name: 'instagram_nova_pauta', description: 'Adiciona uma pauta de Reel no formato "4 treinos" ao banco do nicho (run5k, ironman ou futsal). O painel gera o vídeo com narração e publica sozinho no próximo horário livre. Formato: titulo; spec.hook1 {top, big[], bottom, extra}; spec.hook2 {top, big[], stamp}; spec.cards: 4 × {title[], formula[], reps, bars: {tipo: "alt", n, a, r} ou {tipo: "solid", n, h}}; spec.rule1 {top, big[], color, bottom, stamp}; spec.rule2 {top, big[], color, week: 7 números 0/1/2}; spec.cta {top, big[]}; narracao: exatamente 13 linhas, uma por cena, números por extenso, tags do ElevenLabs v3 como [energetic] opcionais; legenda com hashtags. Textos da tela em MAIÚSCULAS e curtos.',
+    inputSchema: { type: 'object', required: ['tema', 'titulo', 'spec', 'narracao', 'legenda'], properties: { tema: { type: 'string', enum: [...TEMAS] }, titulo: { type: 'string' }, spec: { type: 'object' }, narracao: { type: 'array', items: { type: 'string' }, minItems: 13, maxItems: 13 }, legenda: { type: 'string' } } },
+    run: async a => addPauta(a, 'Hermes') },
+  { name: 'instagram_pausar', description: 'Pausa ou retoma todas as publicações automáticas do Instagram (a geração dos vídeos continua).',
+    inputSchema: { type: 'object', required: ['pausado'], properties: { pausado: { type: 'boolean' } } },
+    run: async a => { await kvSet('ig_pausa', { pausado: !!a.pausado, por: 'Hermes', at: new Date().toISOString() }); await audit('Hermes', a.pausado ? 'Instagram: pausar publicações' : 'Instagram: retomar publicações', 'Todas as contas'); return { pausado: !!a.pausado }; } },
 ];
 
 const rpc = (id: unknown, result: unknown) => ({ jsonrpc: '2.0', id, result });

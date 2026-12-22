@@ -1,0 +1,49 @@
+# Reels automáticos do Instagram: a cada 30 min publica o que venceu e gera os vídeos das próximas 26 h.
+# Não usa segredo do GitHub: o painel confere o token OIDC deste workflow (repositório e branch main).
+name: Reels automáticos
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+concurrency:
+  group: reels
+  cancel-in-progress: false
+env:
+  PANEL_URL: https://matra-digital.vercel.app
+jobs:
+  reels:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Publicar o que venceu e ver se há vídeo para gerar
+        id: check
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -sfS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=matra-digital" | jq -r .value)
+          curl -sfS -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{}' "$PANEL_URL/api/automation/tick" | tee /tmp/tick.json; echo
+          N=$(curl -sfS -X POST -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{}' "$PANEL_URL/api/automation/pending" | jq -r .pendentes)
+          echo "pendentes=$N" >> "$GITHUB_OUTPUT"; echo "Vídeos a gerar: $N"
+      - if: steps.check.outputs.pendentes != '0'
+        uses: actions/checkout@v4
+      - if: steps.check.outputs.pendentes != '0'
+        uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - if: steps.check.outputs.pendentes != '0'
+        uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - if: steps.check.outputs.pendentes != '0'
+        name: Ferramentas de vídeo e fontes
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter libcairo2 >/dev/null
+          pip install -q cairocffi numpy soundfile
+          npm ci --no-audit --no-fund
+          mkdir -p ~/.local/share/fonts && (cd /tmp && npm pack -q @fontsource/archivo-black && tar xzf fontsource-archivo-black-*.tgz) && cp /tmp/package/files/archivo-black-latin-400-normal.woff ~/.local/share/fonts/ && fc-cache -f
+          fc-list | grep -E "Archivo Black|Inter Display" | head -3
+      - if: steps.check.outputs.pendentes != '0'
+        name: Gerar, enviar e agendar
+        run: python render/run.py
+        env:
+          MAX_JOBS: '4'

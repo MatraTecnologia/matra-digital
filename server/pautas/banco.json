@@ -1,0 +1,2320 @@
+[
+ {
+  "tema": "run5k",
+  "titulo": "4 treinos pra correr 5K sem parar",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS PRA",
+    "big": [
+     "CORRER 5K"
+    ],
+    "bottom": "SEM PARAR",
+    "extra": "0 KM → 5 KM"
+   },
+   "hook2": {
+    "top": "NUNCA CORREU 5K?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "INICIANTE ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "CORRE-",
+      "CAMINHA"
+     ],
+     "formula": [
+      "1 MIN TROTE · 1:30 ANDANDO"
+     ],
+     "reps": "× 8",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 0.7,
+      "r": 0.32
+     }
+    },
+    {
+     "title": [
+      "BLOCOS",
+      "DE 3"
+     ],
+     "formula": [
+      "3 MIN TROTE · 2 MIN ANDANDO"
+     ],
+     "reps": "× 5",
+     "bars": {
+      "tipo": "alt",
+      "n": 5,
+      "a": 0.85,
+      "r": 0.32
+     }
+    },
+    {
+     "title": [
+      "PIRÂMIDE"
+     ],
+     "formula": [
+      "TROTE · 3 MIN ANDANDO ENTRE"
+     ],
+     "reps": "5 · 8 · 5",
+     "bars": [
+      [
+       "a",
+       0.55
+      ],
+      [
+       "r",
+       0.32
+      ],
+      [
+       "a",
+       1.0
+      ],
+      [
+       "r",
+       0.32
+      ],
+      [
+       "a",
+       0.55
+      ]
+     ]
+    },
+    {
+     "title": [
+      "CONTÍNUO"
+     ],
+     "formula": [
+      "25 A 30 MIN"
+     ],
+     "reps": "SEM PARAR",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.6
+     }
+    }
+   ],
+   "rule1": {
+    "top": "RITMO DE",
+    "big": [
+     "CONVERSA"
+    ],
+    "color": "red",
+    "bottom": "DÁ PRA FALAR FRASES CURTAS",
+    "stamp": "SEM PRESSA"
+   },
+   "rule2": {
+    "top": "3× POR SEMANA",
+    "big": [
+     "1 DIA",
+     "DE FOLGA"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "cta": {
+    "top": "EM QUAL",
+    "big": [
+     "VOCÊ ESTÁ?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos pra correr cinco K sem parar.",
+   "[excited] Nunca correu cinco K? Isso é pra você.",
+   "Um: corre-caminha.",
+   "Um minuto trotando, um e meio andando. Oito vezes.",
+   "Dois: blocos de três.",
+   "Três minutos de trote, dois andando. Cinco vezes.",
+   "Três: pirâmide.",
+   "Trote de cinco, oito e cinco minutos.",
+   "Quatro: contínuo.",
+   "Vinte e cinco a trinta minutos. Sem parar.",
+   "Ritmo de conversa: dá pra falar frases curtas.",
+   "Três vezes por semana, com um dia de folga.",
+   "[curious] E você, em qual está? Comenta o número."
+  ],
+  "legenda": "4 treinos pra correr 5K sem parar 🏃‍♂️\n\n1️⃣ Corre-caminha: 1 min trote · 1:30 caminhando × 8\n2️⃣ Blocos de 3: 3 min trote · 2 min caminhando × 5\n3️⃣ Pirâmide: 5 · 8 · 5 min trote, 3 min caminhando entre eles\n4️⃣ Contínuo: 25 a 30 min no ritmo de conversa\n\nRitmo de conversa = dá pra falar frases curtas. 3 treinos por semana, com 1 dia de folga.\n\nEm qual você está? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer correr os primeiros 5K? O plano de 8 semanas tá no link da bio.\n\n#corrida #5k #treinodecorrida #corridaderua #iniciantenacorrida"
+ },
+ {
+  "tema": "run5k",
+  "titulo": "4 treinos de 20 minutos",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS DE",
+    "big": [
+     "20 MIN"
+    ],
+    "bottom": "PRA QUEM NÃO TEM TEMPO",
+    "extra": "4 MIN LEVE + 16 MIN"
+   },
+   "hook2": {
+    "top": "SEM TEMPO?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "20 MIN ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "TIROS",
+      "CURTOS"
+     ],
+     "formula": [
+      "30 S FORTE · 90 S LEVE"
+     ],
+     "reps": "× 8",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 1.0,
+      "r": 0.3
+     }
+    },
+    {
+     "title": [
+      "SUBIDAS"
+     ],
+     "formula": [
+      "30 S SUBINDO · DESCE ANDANDO"
+     ],
+     "reps": "× 8",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 0.9,
+      "r": 0.3
+     },
+     "ramp": true
+    },
+    {
+     "title": [
+      "FARTLEK"
+     ],
+     "formula": [
+      "1 MIN FIRME · 1 MIN LEVE"
+     ],
+     "reps": "× 8",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 0.75,
+      "r": 0.3
+     }
+    },
+    {
+     "title": [
+      "RODAGEM",
+      "LEVE"
+     ],
+     "formula": [
+      "NO RITMO DE CONVERSA"
+     ],
+     "reps": "20 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.45
+     }
+    }
+   ],
+   "rule1": {
+    "top": "FORTE =",
+    "big": [
+     "RESPIRAÇÃO",
+     "PESADA"
+    ],
+    "color": "red",
+    "bottom": "NÃO É SPRINT",
+    "stamp": "AQUEÇA 4 MIN"
+   },
+   "rule2": {
+    "top": "1× POR SEMANA",
+    "big": [
+     "O RESTO",
+     "LEVE"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     2,
+     0,
+     1,
+     0
+    ]
+   },
+   "cta": {
+    "top": "QUAL VOCÊ",
+    "big": [
+     "TESTA",
+     "PRIMEIRO?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos de vinte minutos pra quem não tem tempo.",
+   "[excited] Sem tempo? Isso é pra você.",
+   "Um: tiros curtos.",
+   "Trinta segundos forte, noventa leve. Oito vezes.",
+   "Dois: subidas.",
+   "Trinta segundos subindo, desce andando. Oito vezes.",
+   "Três: fartlek.",
+   "Um minuto firme, um minuto leve. Oito vezes.",
+   "Quatro: rodagem leve.",
+   "Vinte minutos no ritmo de conversa.",
+   "Forte é respiração pesada. Não é sprint.",
+   "Só um forte por semana. O resto, leve.",
+   "[curious] Qual você testa primeiro? Comenta o número."
+  ],
+  "legenda": "4 treinos de 20 minutos pra quem não tem tempo ⏱️\n\n1️⃣ Tiros curtos: 4 min leve, depois 30 s forte · 90 s leve × 8\n2️⃣ Subidas: 4 min leve, depois 30 s subindo · desce andando × 8\n3️⃣ Fartlek: 4 min leve, depois 1 min firme · 1 min leve × 8\n4️⃣ Rodagem leve: 20 min no ritmo de conversa\n\nForte = respiração pesada, não é sprint. Só 1 treino forte por semana, o resto leve.\n\nQual você testa primeiro? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer correr os primeiros 5K? O plano de 8 semanas tá no link da bio.\n\n#corrida #5k #treinodecorrida #corridaderua #iniciantenacorrida"
+ },
+ {
+  "tema": "run5k",
+  "titulo": "4 treinos pra parar de quebrar no 5K",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS PRA",
+    "big": [
+     "NÃO QUEBRAR"
+    ],
+    "bottom": "NO MEIO DO 5K",
+    "extra": "KM 1 ✓  KM 2 ✓  KM 3 ✗"
+   },
+   "hook2": {
+    "top": "QUEBRA NO KM 3?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "5K ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "LONGÃO",
+      "LEVE"
+     ],
+     "formula": [
+      "NO RITMO DE CONVERSA"
+     ],
+     "reps": "40 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 10,
+      "h": 0.5
+     }
+    },
+    {
+     "title": [
+      "RITMO",
+      "DE PROVA"
+     ],
+     "formula": [
+      "1 KM NO RITMO DO 5K · 2 MIN TROTE"
+     ],
+     "reps": "× 3",
+     "bars": {
+      "tipo": "alt",
+      "n": 3,
+      "a": 0.85,
+      "r": 0.3
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "SPLIT",
+      "NEGATIVO"
+     ],
+     "formula": [
+      "5 KM · 2ª METADE MAIS RÁPIDA"
+     ],
+     "reps": "5 KM",
+     "bars": [
+      [
+       "a",
+       0.45
+      ],
+      [
+       "a",
+       0.45
+      ],
+      [
+       "a",
+       0.55
+      ],
+      [
+       "a",
+       0.8
+      ],
+      [
+       "a",
+       0.95
+      ]
+     ]
+    },
+    {
+     "title": [
+      "BLOCOS",
+      "DE 2"
+     ],
+     "formula": [
+      "2 MIN RITMO DE PROVA · 1 MIN TROTE"
+     ],
+     "reps": "× 6",
+     "bars": {
+      "tipo": "alt",
+      "n": 6,
+      "a": 0.85,
+      "r": 0.3
+     }
+    }
+   ],
+   "rule1": {
+    "top": "QUEM QUEBRA",
+    "big": [
+     "SAIU RÁPIDO",
+     "DEMAIS"
+    ],
+    "color": "red",
+    "bottom": "SEGURA O 1º KM",
+    "stamp": "10-15 S/KM MAIS LENTO"
+   },
+   "rule2": {
+    "top": "1× POR SEMANA",
+    "big": [
+     "O RESTO",
+     "LEVE"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     2,
+     0,
+     1,
+     0
+    ]
+   },
+   "cta": {
+    "top": "QUAL VOCÊ",
+    "big": [
+     "TESTA",
+     "PRIMEIRO?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos pra não quebrar no meio do cinco K.",
+   "[excited] Quebra no quilômetro três? Isso é pra você.",
+   "Um: longão leve.",
+   "Quarenta minutos no ritmo de conversa.",
+   "Dois: ritmo de prova.",
+   "Um K no ritmo de prova. Três vezes.",
+   "Três: split negativo.",
+   "Cinco K, com a segunda metade mais rápida.",
+   "Quatro: blocos de dois.",
+   "Dois no ritmo de prova, um de trote. Seis vezes.",
+   "Quem quebra saiu rápido demais. Segura o primeiro K.",
+   "Só um forte por semana. O resto, leve.",
+   "[curious] Qual você testa primeiro? Comenta o número."
+  ],
+  "legenda": "4 treinos pra parar de quebrar no meio do 5K 🔥\n\n1️⃣ Longão leve: 40 min no ritmo de conversa\n2️⃣ Ritmo de prova: 1 km no ritmo do 5K · 2 min trote × 3\n3️⃣ Split negativo: 5 km, a 2ª metade mais rápida que a 1ª\n4️⃣ Blocos de 2: 2 min no ritmo de prova · 1 min trote × 6\n\nQuem quebra no meio quase sempre saiu rápido demais. Na prova, saia 10 a 15 s/km mais devagar.\n\nQual você testa primeiro? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer correr os primeiros 5K? O plano de 8 semanas tá no link da bio.\n\n#corrida #5k #treinodecorrida #corridaderua #iniciantenacorrida"
+ },
+ {
+  "tema": "run5k",
+  "titulo": "4 treinos pra voltar a correr",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS PRA",
+    "big": [
+     "VOLTAR A",
+     "CORRER"
+    ],
+    "bottom": "DEPOIS DE MESES PARADO",
+    "extra": "0 → 30 MIN"
+   },
+   "hook2": {
+    "top": "PAROU DE CORRER?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "RECOMEÇO ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "CAMINHADA",
+      "RÁPIDA"
+     ],
+     "formula": [
+      "PASSO FIRME, BRAÇO SOLTO"
+     ],
+     "reps": "30 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.4
+     }
+    },
+    {
+     "title": [
+      "TROTE",
+      "CURTO"
+     ],
+     "formula": [
+      "1 MIN TROTE · 2 MIN ANDANDO"
+     ],
+     "reps": "× 6",
+     "bars": {
+      "tipo": "alt",
+      "n": 6,
+      "a": 0.6,
+      "r": 0.32
+     }
+    },
+    {
+     "title": [
+      "BLOCOS",
+      "DE 5"
+     ],
+     "formula": [
+      "5 MIN TROTE · 2 MIN ANDANDO"
+     ],
+     "reps": "× 3",
+     "bars": {
+      "tipo": "alt",
+      "n": 3,
+      "a": 0.8,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "CONTÍNUO",
+      "LEVE"
+     ],
+     "formula": [
+      "NO RITMO DE CONVERSA"
+     ],
+     "reps": "20 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.55
+     }
+    }
+   ],
+   "rule1": {
+    "top": "AUMENTE",
+    "big": [
+     "10% POR",
+     "SEMANA"
+    ],
+    "color": "red",
+    "bottom": "NO TEMPO TOTAL, NÃO NO RITMO",
+    "stamp": "SEM PRESSA"
+   },
+   "rule2": {
+    "top": "3× POR SEMANA",
+    "big": [
+     "1 DIA",
+     "DE FOLGA"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "cta": {
+    "top": "EM QUAL",
+    "big": [
+     "VOCÊ ESTÁ?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos pra voltar a correr.",
+   "[excited] Parou faz meses? Isso é pra você.",
+   "Um: caminhada rápida.",
+   "Trinta minutos, passo firme.",
+   "Dois: trote curto.",
+   "Um minuto trotando, dois andando. Seis vezes.",
+   "Três: blocos de cinco.",
+   "Cinco de trote, dois andando. Três vezes.",
+   "Quatro: contínuo leve.",
+   "Vinte minutos no ritmo de conversa.",
+   "Aumente dez por cento por semana. No tempo, não no ritmo.",
+   "Três vezes por semana, com um dia de folga.",
+   "[curious] E você, em qual está? Comenta o número."
+  ],
+  "legenda": "4 treinos pra voltar a correr depois de parar 🔁\n\n1️⃣ Caminhada rápida: 30 min de passo firme\n2️⃣ Trote curto: 1 min trote · 2 min caminhando × 6\n3️⃣ Blocos de 5: 5 min trote · 2 min caminhando × 3\n4️⃣ Contínuo leve: 20 min no ritmo de conversa\n\nAumente no máximo 10% por semana, no tempo total. 3 treinos por semana, com 1 dia de folga.\n\nEm qual você está? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer correr os primeiros 5K? O plano de 8 semanas tá no link da bio.\n\n#corrida #5k #treinodecorrida #corridaderua #iniciantenacorrida"
+ },
+ {
+  "tema": "run5k",
+  "titulo": "4 treinos de 30 minutos",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS DE",
+    "big": [
+     "30 MIN"
+    ],
+    "bottom": "PRA EVOLUIR NO 5K",
+    "extra": "5 MIN LEVE + 25 MIN"
+   },
+   "hook2": {
+    "top": "TEM MEIA HORA?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "30 MIN ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "TIROS",
+      "DE 1 MIN"
+     ],
+     "formula": [
+      "1 MIN FORTE · 2 MIN LEVE"
+     ],
+     "reps": "× 6",
+     "bars": {
+      "tipo": "alt",
+      "n": 6,
+      "a": 0.95,
+      "r": 0.3
+     }
+    },
+    {
+     "title": [
+      "PROGRESSIVO"
+     ],
+     "formula": [
+      "CADA 5 MIN UM POUCO MAIS RÁPIDO"
+     ],
+     "reps": "25 MIN",
+     "bars": [
+      [
+       "s",
+       0.35
+      ],
+      [
+       "s",
+       0.45
+      ],
+      [
+       "s",
+       0.55
+      ],
+      [
+       "s",
+       0.7
+      ],
+      [
+       "s",
+       0.85
+      ]
+     ]
+    },
+    {
+     "title": [
+      "FARTLEK",
+      "LIVRE"
+     ],
+     "formula": [
+      "ACELERA ATÉ O PRÓXIMO POSTE"
+     ],
+     "reps": "25 MIN",
+     "bars": [
+      [
+       "a",
+       0.8
+      ],
+      [
+       "r",
+       0.35
+      ],
+      [
+       "a",
+       0.6
+      ],
+      [
+       "r",
+       0.35
+      ],
+      [
+       "a",
+       0.9
+      ],
+      [
+       "r",
+       0.35
+      ],
+      [
+       "a",
+       0.7
+      ]
+     ]
+    },
+    {
+     "title": [
+      "RODAGEM",
+      "LEVE"
+     ],
+     "formula": [
+      "NO RITMO DE CONVERSA"
+     ],
+     "reps": "30 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.45
+     }
+    }
+   ],
+   "rule1": {
+    "top": "AQUECIMENTO",
+    "big": [
+     "5 MIN",
+     "LEVE"
+    ],
+    "color": "red",
+    "bottom": "ANTES DE QUALQUER FORTE",
+    "stamp": "SEMPRE"
+   },
+   "rule2": {
+    "top": "1× POR SEMANA",
+    "big": [
+     "O RESTO",
+     "LEVE"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     2,
+     0,
+     1,
+     0
+    ]
+   },
+   "cta": {
+    "top": "QUAL VOCÊ",
+    "big": [
+     "TESTA",
+     "PRIMEIRO?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos de trinta minutos pra evoluir no cinco K.",
+   "[excited] Tem meia hora? Isso é pra você.",
+   "Um: tiros de um minuto.",
+   "Um minuto forte, dois leves. Seis vezes.",
+   "Dois: progressivo.",
+   "A cada cinco minutos, um pouco mais rápido.",
+   "Três: fartlek livre.",
+   "Acelera até o próximo poste, depois solta.",
+   "Quatro: rodagem leve.",
+   "Trinta minutos no ritmo de conversa.",
+   "Antes de qualquer forte, cinco minutos leves.",
+   "Só um forte por semana. O resto, leve.",
+   "[curious] Qual você testa primeiro? Comenta o número."
+  ],
+  "legenda": "4 treinos de 30 minutos pra evoluir no 5K ⏱️\n\n1️⃣ Tiros de 1 min: 5 min leve, depois 1 min forte · 2 min leve × 6\n2️⃣ Progressivo: 25 min, cada 5 min um pouco mais rápido\n3️⃣ Fartlek livre: acelera até o próximo poste, depois solta\n4️⃣ Rodagem leve: 30 min no ritmo de conversa\n\nSempre 5 min leves antes de qualquer treino forte. Só 1 forte por semana.\n\nQual você testa primeiro? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer correr os primeiros 5K? O plano de 8 semanas tá no link da bio.\n\n#corrida #5k #treinodecorrida #corridaderua #iniciantenacorrida"
+ },
+ {
+  "tema": "run5k",
+  "titulo": "4 treinos no seu bairro",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS PRA",
+    "big": [
+     "FAZER NO",
+     "BAIRRO"
+    ],
+    "bottom": "SEM PISTA, SEM ACADEMIA",
+    "extra": "POSTE · QUARTEIRÃO · LADEIRA"
+   },
+   "hook2": {
+    "top": "SÓ TEM A RUA?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "GRÁTIS ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "POSTE A",
+      "POSTE"
+     ],
+     "formula": [
+      "1 POSTE FIRME · 2 POSTES LEVE"
+     ],
+     "reps": "× 10",
+     "bars": {
+      "tipo": "alt",
+      "n": 10,
+      "a": 0.85,
+      "r": 0.3
+     }
+    },
+    {
+     "title": [
+      "VOLTA NO",
+      "QUARTEIRÃO"
+     ],
+     "formula": [
+      "1 VOLTA FIRME · 1 VOLTA LEVE"
+     ],
+     "reps": "× 4",
+     "bars": {
+      "tipo": "alt",
+      "n": 4,
+      "a": 0.85,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "LADEIRA"
+     ],
+     "formula": [
+      "SOBE FIRME · DESCE ANDANDO"
+     ],
+     "reps": "× 6",
+     "bars": {
+      "tipo": "alt",
+      "n": 6,
+      "a": 0.9,
+      "r": 0.3
+     },
+     "ramp": true
+    },
+    {
+     "title": [
+      "VOLTA",
+      "LONGA"
+     ],
+     "formula": [
+      "O MAIOR CAMINHO DO BAIRRO, LEVE"
+     ],
+     "reps": "35 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.5
+     }
+    }
+   ],
+   "rule1": {
+    "top": "CONTE",
+    "big": [
+     "POSTES,",
+     "NÃO METROS"
+    ],
+    "color": "red",
+    "bottom": "O BAIRRO VIRA SUA PISTA",
+    "stamp": "SEM RELÓGIO"
+   },
+   "rule2": {
+    "top": "3× POR SEMANA",
+    "big": [
+     "1 DIA",
+     "DE FOLGA"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "cta": {
+    "top": "QUAL VOCÊ",
+    "big": [
+     "TESTA",
+     "PRIMEIRO?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos pra fazer no seu bairro.",
+   "[excited] Só tem a rua? Isso é pra você.",
+   "Um: poste a poste.",
+   "Um poste firme, dois leves. Dez vezes.",
+   "Dois: volta no quarteirão.",
+   "Uma volta firme, uma leve. Quatro vezes.",
+   "Três: ladeira.",
+   "Sobe firme, desce andando. Seis vezes.",
+   "Quatro: volta longa.",
+   "Trinta e cinco minutos leves pelo bairro.",
+   "Conte postes, não metros. O bairro vira sua pista.",
+   "Três vezes por semana, com um dia de folga.",
+   "[curious] Qual você testa primeiro? Comenta o número."
+  ],
+  "legenda": "4 treinos pra fazer no seu bairro 🏘️\n\n1️⃣ Poste a poste: 1 poste firme · 2 postes leve × 10\n2️⃣ Volta no quarteirão: 1 volta firme · 1 leve × 4\n3️⃣ Ladeira: sobe firme · desce andando × 6\n4️⃣ Volta longa: 35 min leve pelo bairro\n\nSem pista e sem relógio: conte postes. 3 treinos por semana, com 1 dia de folga.\n\nQual você testa primeiro? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer correr os primeiros 5K? O plano de 8 semanas tá no link da bio.\n\n#corrida #5k #treinodecorrida #corridaderua #iniciantenacorrida"
+ },
+ {
+  "tema": "run5k",
+  "titulo": "4 treinos de força pra correr melhor",
+  "spec": {
+   "hook1": {
+    "top": "4 EXERCÍCIOS DE",
+    "big": [
+     "FORÇA"
+    ],
+    "bottom": "PRA CORRER MELHOR",
+    "extra": "15 MIN · SEM APARELHO"
+   },
+   "hook2": {
+    "top": "SÓ CORRE?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "EM CASA ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "AGACHAMENTO"
+     ],
+     "formula": [
+      "DESCE DEVAGAR · SOBE FIRME"
+     ],
+     "reps": "3 × 12",
+     "bars": {
+      "tipo": "alt",
+      "n": 3,
+      "a": 0.85,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "AFUNDO"
+     ],
+     "formula": [
+      "ALTERNANDO AS PERNAS"
+     ],
+     "reps": "3 × 10",
+     "bars": {
+      "tipo": "alt",
+      "n": 3,
+      "a": 0.8,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "PANTURRILHA"
+     ],
+     "formula": [
+      "SOBE NA PONTA · DESCE EM 3 S"
+     ],
+     "reps": "3 × 15",
+     "bars": {
+      "tipo": "alt",
+      "n": 3,
+      "a": 0.75,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "PRANCHA"
+     ],
+     "formula": [
+      "CORPO RETO · BARRIGA FIRME"
+     ],
+     "reps": "3 × 30 S",
+     "bars": {
+      "tipo": "alt",
+      "n": 3,
+      "a": 0.7,
+      "r": 0.32
+     },
+     "wide": true
+    }
+   ],
+   "rule1": {
+    "top": "FORÇA",
+    "big": [
+     "PROTEGE O",
+     "JOELHO"
+    ],
+    "color": "red",
+    "bottom": "E MELHORA A PASSADA",
+    "stamp": "2× POR SEMANA"
+   },
+   "rule2": {
+    "top": "2× POR SEMANA",
+    "big": [
+     "NOS DIAS",
+     "SEM CORRIDA"
+    ],
+    "color": "green",
+    "week": [
+     1,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0
+    ]
+   },
+   "cta": {
+    "top": "QUAL VOCÊ",
+    "big": [
+     "JÁ FAZ?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro exercícios de força pra correr melhor.",
+   "[excited] Só corre e nunca treina força? Isso é pra você.",
+   "Um: agachamento.",
+   "Desce devagar, sobe firme. Três séries de doze.",
+   "Dois: afundo.",
+   "Alternando as pernas. Três de dez.",
+   "Três: panturrilha.",
+   "Sobe na ponta, desce em três segundos. Três de quinze.",
+   "Quatro: prancha.",
+   "Corpo reto, barriga firme. Três de trinta segundos.",
+   "Força protege o joelho e melhora a passada.",
+   "Duas vezes por semana, nos dias sem corrida.",
+   "[curious] Qual você já faz? Comenta o número."
+  ],
+  "legenda": "4 exercícios de força pra correr melhor 💪\n\n1️⃣ Agachamento: 3 × 12, desce devagar\n2️⃣ Afundo: 3 × 10, alternando as pernas\n3️⃣ Panturrilha: 3 × 15, desce em 3 s\n4️⃣ Prancha: 3 × 30 s\n\n15 minutos, sem aparelho, 2× por semana nos dias sem corrida.\n\nQual você já faz? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer correr os primeiros 5K? O plano de 8 semanas tá no link da bio.\n\n#corrida #5k #treinodecorrida #corridaderua #iniciantenacorrida"
+ },
+ {
+  "tema": "run5k",
+  "titulo": "4 treinos pra ganhar fôlego",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS PRA",
+    "big": [
+     "GANHAR",
+     "FÔLEGO"
+    ],
+    "bottom": "E PARAR DE FICAR SEM AR",
+    "extra": "RESPIRA · TROTA · REPETE"
+   },
+   "hook2": {
+    "top": "FALTA AR NO 1º KM?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "FÔLEGO ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "RITMO DE",
+      "CONVERSA"
+     ],
+     "formula": [
+      "TROTE ONDE DÁ PRA FALAR"
+     ],
+     "reps": "30 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.45
+     }
+    },
+    {
+     "title": [
+      "CORRE-",
+      "CAMINHA"
+     ],
+     "formula": [
+      "2 MIN TROTE · 1 MIN ANDANDO"
+     ],
+     "reps": "× 8",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 0.65,
+      "r": 0.32
+     }
+    },
+    {
+     "title": [
+      "SUBIDA",
+      "LEVE"
+     ],
+     "formula": [
+      "SOBE TROTANDO · DESCE ANDANDO"
+     ],
+     "reps": "× 5",
+     "bars": {
+      "tipo": "alt",
+      "n": 5,
+      "a": 0.8,
+      "r": 0.32
+     },
+     "ramp": true
+    },
+    {
+     "title": [
+      "LONGÃO"
+     ],
+     "formula": [
+      "O MAIS LONGE QUE DER, BEM LEVE"
+     ],
+     "reps": "45 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 10,
+      "h": 0.5
+     }
+    }
+   ],
+   "rule1": {
+    "top": "FICOU SEM AR?",
+    "big": [
+     "DIMINUA",
+     "O RITMO"
+    ],
+    "color": "red",
+    "bottom": "NÃO PARE, SÓ DESACELERE",
+    "stamp": "MAIS LENTO"
+   },
+   "rule2": {
+    "top": "3× POR SEMANA",
+    "big": [
+     "1 DIA",
+     "DE FOLGA"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "cta": {
+    "top": "EM QUAL",
+    "big": [
+     "VOCÊ ESTÁ?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos pra ganhar fôlego.",
+   "[excited] Fica sem ar no primeiro K? Isso é pra você.",
+   "Um: ritmo de conversa.",
+   "Trinta minutos num trote onde dá pra falar.",
+   "Dois: corre-caminha.",
+   "Dois minutos trotando, um andando. Oito vezes.",
+   "Três: subida leve.",
+   "Sobe trotando, desce andando. Cinco vezes.",
+   "Quatro: longão.",
+   "Quarenta e cinco minutos, bem leve.",
+   "Ficou sem ar? Diminua o ritmo. Não pare.",
+   "Três vezes por semana, com um dia de folga.",
+   "[curious] E você, em qual está? Comenta o número."
+  ],
+  "legenda": "4 treinos pra ganhar fôlego na corrida 🫁\n\n1️⃣ Ritmo de conversa: 30 min de trote onde dá pra falar\n2️⃣ Corre-caminha: 2 min trote · 1 min caminhando × 8\n3️⃣ Subida leve: sobe trotando · desce andando × 5\n4️⃣ Longão: 45 min bem leve\n\nFicou sem ar? Diminua o ritmo em vez de parar. 3 treinos por semana.\n\nEm qual você está? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer correr os primeiros 5K? O plano de 8 semanas tá no link da bio.\n\n#corrida #5k #treinodecorrida #corridaderua #iniciantenacorrida"
+ },
+ {
+  "tema": "run5k",
+  "titulo": "4 treinos pra semana da prova",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS PRA",
+    "big": [
+     "SEMANA DA",
+     "PROVA"
+    ],
+    "bottom": "CHEGAR INTEIRO NO 5K",
+    "extra": "MENOS VOLUME, MAIS PERNA"
+   },
+   "hook2": {
+    "top": "TEM PROVA DOMINGO?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "PROVA ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "SEGUNDA:",
+      "LEVE"
+     ],
+     "formula": [
+      "RODAGEM CURTA"
+     ],
+     "reps": "25 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.45
+     }
+    },
+    {
+     "title": [
+      "QUARTA:",
+      "RITMO"
+     ],
+     "formula": [
+      "3 MIN NO RITMO DE PROVA · 2 MIN TROTE"
+     ],
+     "reps": "× 3",
+     "bars": {
+      "tipo": "alt",
+      "n": 3,
+      "a": 0.85,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "SEXTA:",
+      "SOLTURA"
+     ],
+     "formula": [
+      "TROTE LEVE + 4 ACELERAÇÕES CURTAS"
+     ],
+     "reps": "15 MIN",
+     "bars": [
+      [
+       "s",
+       0.4
+      ],
+      [
+       "s",
+       0.4
+      ],
+      [
+       "s",
+       0.4
+      ],
+      [
+       "a",
+       0.8
+      ],
+      [
+       "a",
+       0.8
+      ],
+      [
+       "a",
+       0.8
+      ],
+      [
+       "a",
+       0.8
+      ]
+     ]
+    },
+    {
+     "title": [
+      "DOMINGO:",
+      "PROVA"
+     ],
+     "formula": [
+      "1º KM MAIS LENTO · ACELERA NO FIM"
+     ],
+     "reps": "5 KM",
+     "bars": [
+      [
+       "a",
+       0.5
+      ],
+      [
+       "a",
+       0.55
+      ],
+      [
+       "a",
+       0.6
+      ],
+      [
+       "a",
+       0.7
+      ],
+      [
+       "a",
+       0.9
+      ]
+     ]
+    }
+   ],
+   "rule1": {
+    "top": "NA SEMANA",
+    "big": [
+     "NADA DE",
+     "NOVO"
+    ],
+    "color": "red",
+    "bottom": "TÊNIS, COMIDA E ROUPA DE SEMPRE",
+    "stamp": "TESTADO ✓"
+   },
+   "rule2": {
+    "top": "DESCANSO",
+    "big": [
+     "TAMBÉM É",
+     "TREINO"
+    ],
+    "color": "green",
+    "week": [
+     1,
+     0,
+     2,
+     0,
+     1,
+     0,
+     2
+    ]
+   },
+   "cta": {
+    "top": "QUANDO É",
+    "big": [
+     "SUA PROVA?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos pra semana da prova.",
+   "[excited] Tem prova no domingo? Isso é pra você.",
+   "Um: segunda, leve.",
+   "Vinte e cinco minutos de rodagem curta.",
+   "Dois: quarta, ritmo.",
+   "Três minutos no ritmo de prova, dois de trote. Três vezes.",
+   "Três: sexta, soltura.",
+   "Trote leve e quatro acelerações curtas.",
+   "Quatro: domingo, prova.",
+   "Primeiro K mais lento. Acelera no fim.",
+   "Na semana da prova, nada de novo. Tênis e comida de sempre.",
+   "Descanso também é treino.",
+   "[curious] Quando é a sua prova? Comenta aqui."
+  ],
+  "legenda": "4 treinos pra semana da prova 🏁\n\n1️⃣ Segunda: 25 min de rodagem leve\n2️⃣ Quarta: 3 min no ritmo de prova · 2 min trote × 3\n3️⃣ Sexta: 15 min de trote leve + 4 acelerações curtas\n4️⃣ Domingo: prova! 1º km mais lento, acelera no fim\n\nNa semana da prova, nada de novo: tênis, roupa e comida de sempre. Descanso também é treino.\n\nQuando é a sua prova? Comenta aqui 👇\nSalva pro próximo treino 📌\nQuer correr os primeiros 5K? O plano de 8 semanas tá no link da bio.\n\n#corrida #5k #treinodecorrida #corridaderua #iniciantenacorrida"
+ },
+ {
+  "tema": "ironman",
+  "titulo": "4 treinos pra começar no triathlon",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS PRA",
+    "big": [
+     "COMEÇAR NO",
+     "TRIATHLON"
+    ],
+    "bottom": "NADAR · PEDALAR · CORRER",
+    "extra": "SPRINT → IRONMAN"
+   },
+   "hook2": {
+    "top": "SONHA COM O IRONMAN?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "1º PASSO ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "NATAÇÃO"
+     ],
+     "formula": [
+      "4 × 50 M NADANDO · 30 S DE PAUSA"
+     ],
+     "reps": "× 4",
+     "bars": {
+      "tipo": "alt",
+      "n": 4,
+      "a": 0.7,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "BIKE"
+     ],
+     "formula": [
+      "PEDAL LEVE, CADÊNCIA ALTA"
+     ],
+     "reps": "45 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.5
+     }
+    },
+    {
+     "title": [
+      "CORRIDA"
+     ],
+     "formula": [
+      "TROTE NO RITMO DE CONVERSA"
+     ],
+     "reps": "25 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.45
+     }
+    },
+    {
+     "title": [
+      "TRANSIÇÃO"
+     ],
+     "formula": [
+      "30 MIN DE BIKE + 10 MIN CORRENDO"
+     ],
+     "reps": "BRICK",
+     "bars": [
+      [
+       "s",
+       0.5
+      ],
+      [
+       "s",
+       0.5
+      ],
+      [
+       "s",
+       0.5
+      ],
+      [
+       "s",
+       0.5
+      ],
+      [
+       "a",
+       0.7
+      ],
+      [
+       "a",
+       0.7
+      ]
+     ]
+    }
+   ],
+   "rule1": {
+    "top": "COMECE PELO",
+    "big": [
+     "SPRINT"
+    ],
+    "color": "red",
+    "bottom": "750 M · 20 KM · 5 KM",
+    "stamp": "SEM PRESSA"
+   },
+   "rule2": {
+    "top": "5× POR SEMANA",
+    "big": [
+     "2 DIAS",
+     "DE FOLGA"
+    ],
+    "color": "green",
+    "week": [
+     1,
+     1,
+     0,
+     1,
+     1,
+     0,
+     1
+    ]
+   },
+   "cta": {
+    "top": "QUAL É O",
+    "big": [
+     "SEU FORTE?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos pra começar no triathlon.",
+   "[excited] Sonha com o Ironman? Isso é pra você.",
+   "Um: natação.",
+   "Quatro tiros de cinquenta metros, trinta segundos de pausa.",
+   "Dois: bike.",
+   "Quarenta e cinco minutos, pedal leve e cadência alta.",
+   "Três: corrida.",
+   "Vinte e cinco minutos no ritmo de conversa.",
+   "Quatro: transição.",
+   "Trinta de bike e dez correndo, sem pausa.",
+   "Comece pelo sprint. Setecentos e cinquenta, vinte e cinco.",
+   "Cinco treinos por semana, dois dias de folga.",
+   "[curious] Qual é o seu forte? Comenta aqui."
+  ],
+  "legenda": "4 treinos pra começar no triathlon 🏊‍♂️🚴‍♂️🏃‍♂️\n\n1️⃣ Natação: 4 × 50 m, 30 s de pausa\n2️⃣ Bike: 45 min leve, cadência alta\n3️⃣ Corrida: 25 min no ritmo de conversa\n4️⃣ Transição (brick): 30 min de bike + 10 min correndo\n\nComece pelo sprint: 750 m · 20 km · 5 km. 5 treinos por semana, 2 dias de folga.\n\nQual é o seu forte? Comenta aqui 👇\nSalva pro próximo treino 📌\nQuer o passo a passo completo? Tá no link da bio.\n\n#ironman #triathlon #triatlo #meiamaratona #treinodecorrida"
+ },
+ {
+  "tema": "ironman",
+  "titulo": "4 treinos pra sua primeira meia maratona",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS PRA",
+    "big": [
+     "SUA 1ª",
+     "MEIA"
+    ],
+    "bottom": "21 KM SEM SOFRER",
+    "extra": "5K → 10K → 21K"
+   },
+   "hook2": {
+    "top": "JÁ CORRE 10K?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "21K ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "LONGÃO"
+     ],
+     "formula": [
+      "AUMENTE 1 KM POR SEMANA"
+     ],
+     "reps": "12 → 18 KM",
+     "bars": {
+      "tipo": "solid",
+      "n": 10,
+      "h": 0.55
+     }
+    },
+    {
+     "title": [
+      "RITMO",
+      "DE MEIA"
+     ],
+     "formula": [
+      "3 KM NO RITMO DA PROVA · 1 KM LEVE"
+     ],
+     "reps": "× 3",
+     "bars": {
+      "tipo": "alt",
+      "n": 3,
+      "a": 0.8,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "TIROS",
+      "DE 1 KM"
+     ],
+     "formula": [
+      "1 KM FORTE · 2 MIN TROTE"
+     ],
+     "reps": "× 5",
+     "bars": {
+      "tipo": "alt",
+      "n": 5,
+      "a": 0.9,
+      "r": 0.32
+     }
+    },
+    {
+     "title": [
+      "REGENERATIVO"
+     ],
+     "formula": [
+      "BEM LEVE, NO DIA SEGUINTE"
+     ],
+     "reps": "30 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.35
+     }
+    }
+   ],
+   "rule1": {
+    "top": "HIDRATAÇÃO",
+    "big": [
+     "A CADA",
+     "20 MIN"
+    ],
+    "color": "red",
+    "bottom": "NO LONGÃO E NA PROVA",
+    "stamp": "TESTE ANTES"
+   },
+   "rule2": {
+    "top": "4× POR SEMANA",
+    "big": [
+     "1 LONGÃO",
+     "SÓ"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     1,
+     2
+    ]
+   },
+   "cta": {
+    "top": "QUAL VOCÊ",
+    "big": [
+     "TESTA",
+     "PRIMEIRO?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos pra sua primeira meia maratona.",
+   "[excited] Já corre dez K? Isso é pra você.",
+   "Um: longão.",
+   "Aumente um K por semana, de doze até dezoito.",
+   "Dois: ritmo de meia.",
+   "Três K no ritmo da prova, um leve. Três vezes.",
+   "Três: tiros de um K.",
+   "Um K forte, dois minutos de trote. Cinco vezes.",
+   "Quatro: regenerativo.",
+   "Trinta minutos bem leves no dia seguinte.",
+   "Hidrate a cada vinte minutos. Teste antes da prova.",
+   "Quatro treinos por semana. Um longão só.",
+   "[curious] Qual você testa primeiro? Comenta o número."
+  ],
+  "legenda": "4 treinos pra sua primeira meia maratona 🏅\n\n1️⃣ Longão: aumente 1 km por semana, de 12 a 18 km\n2️⃣ Ritmo de meia: 3 km no ritmo da prova · 1 km leve × 3\n3️⃣ Tiros de 1 km: 1 km forte · 2 min trote × 5\n4️⃣ Regenerativo: 30 min bem leve no dia seguinte\n\nHidrate a cada 20 min e teste tudo antes da prova. 4 treinos por semana.\n\nQual você testa primeiro? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer o passo a passo completo? Tá no link da bio.\n\n#ironman #triathlon #triatlo #meiamaratona #treinodecorrida"
+ },
+ {
+  "tema": "ironman",
+  "titulo": "4 treinos de natação pro triathlon",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS DE",
+    "big": [
+     "NATAÇÃO"
+    ],
+    "bottom": "PRO SEU TRIATHLON",
+    "extra": "SAIR DA ÁGUA INTEIRO"
+   },
+   "hook2": {
+    "top": "MEDO DA NATAÇÃO?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "ÁGUA ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "EDUCATIVO"
+     ],
+     "formula": [
+      "BRAÇADA LONGA · CONTE AS BRAÇADAS"
+     ],
+     "reps": "8 × 25 M",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 0.55,
+      "r": 0.32
+     }
+    },
+    {
+     "title": [
+      "SÉRIE",
+      "AERÓBICA"
+     ],
+     "formula": [
+      "NADO CONTÍNUO, RESPIRAÇÃO A CADA 3"
+     ],
+     "reps": "4 × 200 M",
+     "bars": {
+      "tipo": "alt",
+      "n": 4,
+      "a": 0.75,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "TIROS"
+     ],
+     "formula": [
+      "50 M FORTE · 30 S DE PAUSA"
+     ],
+     "reps": "× 8",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 0.9,
+      "r": 0.3
+     }
+    },
+    {
+     "title": [
+      "CONTÍNUO"
+     ],
+     "formula": [
+      "A DISTÂNCIA DA PROVA, SEM PARAR"
+     ],
+     "reps": "750 M",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.55
+     }
+    }
+   ],
+   "rule1": {
+    "top": "OLHE PRA",
+    "big": [
+     "FRENTE"
+    ],
+    "color": "red",
+    "bottom": "A CADA 6 BRAÇADAS NO MAR",
+    "stamp": "NAVEGAÇÃO"
+   },
+   "rule2": {
+    "top": "2× POR SEMANA",
+    "big": [
+     "NA",
+     "PISCINA"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ]
+   },
+   "cta": {
+    "top": "QUAL SEU",
+    "big": [
+     "MAIOR MEDO?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos de natação pro seu triathlon.",
+   "[excited] Tem medo da natação? Isso é pra você.",
+   "Um: educativo.",
+   "Braçada longa, contando as braçadas. Oito de vinte e cinco.",
+   "Dois: série aeróbica.",
+   "Quatro de duzentos, respirando a cada três braçadas.",
+   "Três: tiros.",
+   "Cinquenta metros forte, trinta segundos de pausa. Oito vezes.",
+   "Quatro: contínuo.",
+   "Setecentos e cinquenta metros sem parar.",
+   "No mar, olhe pra frente a cada seis braçadas.",
+   "Duas vezes por semana na piscina.",
+   "[curious] Qual o seu maior medo na água? Comenta aqui."
+  ],
+  "legenda": "4 treinos de natação pro triathlon 🏊‍♂️\n\n1️⃣ Educativo: 8 × 25 m, braçada longa\n2️⃣ Série aeróbica: 4 × 200 m, respirando a cada 3\n3️⃣ Tiros: 50 m forte · 30 s de pausa × 8\n4️⃣ Contínuo: 750 m sem parar\n\nNo mar, olhe pra frente a cada 6 braçadas. 2× por semana na piscina.\n\nQual o seu maior medo na água? Comenta 👇\nSalva pro próximo treino 📌\nQuer o passo a passo completo? Tá no link da bio.\n\n#ironman #triathlon #triatlo #meiamaratona #treinodecorrida"
+ },
+ {
+  "tema": "ironman",
+  "titulo": "4 treinos de bike pro triathlon",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS DE",
+    "big": [
+     "BIKE"
+    ],
+    "bottom": "PRA NÃO MORRER NA CORRIDA",
+    "extra": "PEDAL CERTO = PERNA NA CORRIDA"
+   },
+   "hook2": {
+    "top": "PERNA PESA NA CORRIDA?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "BIKE ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "CADÊNCIA"
+     ],
+     "formula": [
+      "90 GIROS POR MINUTO, MARCHA LEVE"
+     ],
+     "reps": "40 MIN",
+     "bars": {
+      "tipo": "solid",
+      "n": 8,
+      "h": 0.5
+     }
+    },
+    {
+     "title": [
+      "SUBIDA"
+     ],
+     "formula": [
+      "3 MIN SUBINDO SENTADO · 3 MIN LEVE"
+     ],
+     "reps": "× 5",
+     "bars": {
+      "tipo": "alt",
+      "n": 5,
+      "a": 0.85,
+      "r": 0.32
+     },
+     "ramp": true
+    },
+    {
+     "title": [
+      "RITMO",
+      "DE PROVA"
+     ],
+     "formula": [
+      "10 MIN NO RITMO DA PROVA · 5 LEVE"
+     ],
+     "reps": "× 3",
+     "bars": {
+      "tipo": "alt",
+      "n": 3,
+      "a": 0.8,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "LONGÃO"
+     ],
+     "formula": [
+      "LEVE, COMENDO A CADA 40 MIN"
+     ],
+     "reps": "2 H",
+     "bars": {
+      "tipo": "solid",
+      "n": 10,
+      "h": 0.5
+     }
+    }
+   ],
+   "rule1": {
+    "top": "POUPE",
+    "big": [
+     "AS PERNAS"
+    ],
+    "color": "red",
+    "bottom": "A PROVA COMEÇA NA CORRIDA",
+    "stamp": "SEGURA"
+   },
+   "rule2": {
+    "top": "3× POR SEMANA",
+    "big": [
+     "1 LONGÃO"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     2,
+     0
+    ]
+   },
+   "cta": {
+    "top": "QUAL VOCÊ",
+    "big": [
+     "TESTA",
+     "PRIMEIRO?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos de bike pro triathlon.",
+   "[excited] A perna pesa na corrida? Isso é pra você.",
+   "Um: cadência.",
+   "Quarenta minutos a noventa giros, marcha leve.",
+   "Dois: subida.",
+   "Três minutos subindo sentado, três leves. Cinco vezes.",
+   "Três: ritmo de prova.",
+   "Dez minutos no ritmo da prova, cinco leves. Três vezes.",
+   "Quatro: longão.",
+   "Duas horas leves, comendo a cada quarenta minutos.",
+   "Poupe as pernas. A prova começa na corrida.",
+   "Três vezes por semana, um longão.",
+   "[curious] Qual você testa primeiro? Comenta o número."
+  ],
+  "legenda": "4 treinos de bike pro triathlon 🚴‍♂️\n\n1️⃣ Cadência: 40 min a 90 rpm, marcha leve\n2️⃣ Subida: 3 min subindo sentado · 3 min leve × 5\n3️⃣ Ritmo de prova: 10 min · 5 min leve × 3\n4️⃣ Longão: 2 h leve, comendo a cada 40 min\n\nPoupe as pernas: a prova começa na corrida. 3 treinos por semana.\n\nQual você testa primeiro? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer o passo a passo completo? Tá no link da bio.\n\n#ironman #triathlon #triatlo #meiamaratona #treinodecorrida"
+ },
+ {
+  "tema": "futsal",
+  "titulo": "4 treinos pra seu time marcar melhor",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS PRA",
+    "big": [
+     "MARCAR",
+     "MELHOR"
+    ],
+    "bottom": "NO FUTSAL",
+    "extra": "QUADRA FECHADA = GOL A MENOS"
+   },
+   "hook2": {
+    "top": "SEU TIME TOMA MUITO GOL?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "DEFESA ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "MARCAÇÃO",
+      "INDIVIDUAL"
+     ],
+     "formula": [
+      "CADA UM NO SEU, SEM SOBRA"
+     ],
+     "reps": "5 MIN",
+     "bars": [
+      [
+       "a",
+       0.8
+      ],
+      [
+       "r",
+       0.3
+      ],
+      [
+       "a",
+       0.8
+      ],
+      [
+       "r",
+       0.3
+      ],
+      [
+       "a",
+       0.8
+      ]
+     ]
+    },
+    {
+     "title": [
+      "MARCAÇÃO",
+      "POR ZONA"
+     ],
+     "formula": [
+      "4 CANTOS DA QUADRA, BOLA GIRA"
+     ],
+     "reps": "4 × 3 MIN",
+     "bars": {
+      "tipo": "alt",
+      "n": 4,
+      "a": 0.75,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "PRESSÃO"
+     ],
+     "formula": [
+      "PERDEU A BOLA, 5 S PRA RECUPERAR"
+     ],
+     "reps": "× 10",
+     "bars": {
+      "tipo": "alt",
+      "n": 10,
+      "a": 0.95,
+      "r": 0.3
+     }
+    },
+    {
+     "title": [
+      "RECOMPOSIÇÃO"
+     ],
+     "formula": [
+      "PERDEU, VOLTA CORRENDO PRO MEIO"
+     ],
+     "reps": "× 8",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 0.85,
+      "r": 0.3
+     }
+    }
+   ],
+   "rule1": {
+    "top": "QUEM MARCA",
+    "big": [
+     "FALA"
+    ],
+    "color": "red",
+    "bottom": "\"É MEU!\" EVITA DOIS NO MESMO",
+    "stamp": "COMUNICA"
+   },
+   "rule2": {
+    "top": "2× POR SEMANA",
+    "big": [
+     "1 JOGO"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     2,
+     0
+    ]
+   },
+   "cta": {
+    "top": "QUAL SEU TIME",
+    "big": [
+     "MAIS ERRA?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos pra seu time marcar melhor no futsal.",
+   "[excited] Toma muito gol? Isso é pra você.",
+   "Um: marcação individual.",
+   "Cada um no seu, sem sobra. Cinco minutos.",
+   "Dois: marcação por zona.",
+   "Os quatro cantos fechados, a bola gira. Quatro de três.",
+   "Três: pressão.",
+   "Perdeu a bola, cinco segundos pra recuperar.",
+   "Quatro: recomposição.",
+   "Perdeu, volta correndo pro meio.",
+   "Quem marca, fala. É meu evita dois no mesmo.",
+   "Dois treinos por semana e um jogo.",
+   "[curious] Em qual o seu time mais erra? Comenta o número."
+  ],
+  "legenda": "4 treinos pra seu time marcar melhor no futsal 🛡️\n\n1️⃣ Marcação individual: cada um no seu, sem sobra\n2️⃣ Marcação por zona: 4 cantos fechados, a bola gira\n3️⃣ Pressão: perdeu a bola, 5 s pra recuperar\n4️⃣ Recomposição: perdeu, volta correndo pro meio\n\nQuem marca, fala: \"É meu!\" evita dois no mesmo jogador.\n\nEm qual o seu time mais erra? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer o método completo pra organizar seu time? Tá no link da bio.\n\n#futsal #futsaltatico #treinodefutsal #tatica #futsalbrasil"
+ },
+ {
+  "tema": "futsal",
+  "titulo": "4 treinos de saída de bola no futsal",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS DE",
+    "big": [
+     "SAÍDA",
+     "DE BOLA"
+    ],
+    "bottom": "SEM PERDER NA PRESSÃO",
+    "extra": "GOLEIRO → ALA → PIVÔ"
+   },
+   "hook2": {
+    "top": "PERDE A BOLA ATRÁS?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "SAÍDA ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "LOSANGO"
+     ],
+     "formula": [
+      "1-2-1 · BOLA PASSA PELOS 4"
+     ],
+     "reps": "5 MIN",
+     "bars": {
+      "tipo": "alt",
+      "n": 4,
+      "a": 0.7,
+      "r": 0.32
+     }
+    },
+    {
+     "title": [
+      "GOLEIRO",
+      "LINHA"
+     ],
+     "formula": [
+      "5 CONTRA 4, ACHAR O LIVRE"
+     ],
+     "reps": "4 × 2 MIN",
+     "bars": {
+      "tipo": "alt",
+      "n": 4,
+      "a": 0.85,
+      "r": 0.32
+     },
+     "wide": true
+    },
+    {
+     "title": [
+      "PASSE E",
+      "DESMARQUE"
+     ],
+     "formula": [
+      "TOCOU, SAI DA SOMBRA DO MARCADOR"
+     ],
+     "reps": "× 12",
+     "bars": {
+      "tipo": "alt",
+      "n": 12,
+      "a": 0.75,
+      "r": 0.3
+     }
+    },
+    {
+     "title": [
+      "BOLA NO",
+      "PIVÔ"
+     ],
+     "formula": [
+      "ALA TOCA NO PIVÔ E INFILTRA"
+     ],
+     "reps": "× 8",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 0.9,
+      "r": 0.3
+     }
+    }
+   ],
+   "rule1": {
+    "top": "BOLA",
+    "big": [
+     "NO CHÃO"
+    ],
+    "color": "red",
+    "bottom": "PASSE RASTEIRO É MAIS RÁPIDO",
+    "stamp": "SIMPLES"
+   },
+   "rule2": {
+    "top": "2× POR SEMANA",
+    "big": [
+     "1 JOGO"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     2,
+     0
+    ]
+   },
+   "cta": {
+    "top": "QUAL VOCÊ",
+    "big": [
+     "TESTA",
+     "PRIMEIRO?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos de saída de bola no futsal.",
+   "[excited] Seu time perde a bola atrás? Isso é pra você.",
+   "Um: losango.",
+   "Um, dois, um. A bola passa pelos quatro.",
+   "Dois: goleiro-linha.",
+   "Cinco contra quatro, achar o livre.",
+   "Três: passe e desmarque.",
+   "Tocou, sai da sombra do marcador.",
+   "Quatro: bola no pivô.",
+   "Ala toca no pivô e infiltra.",
+   "Bola no chão. Passe rasteiro é mais rápido.",
+   "Dois treinos por semana e um jogo.",
+   "[curious] Qual você testa primeiro? Comenta o número."
+  ],
+  "legenda": "4 treinos de saída de bola no futsal ⚽\n\n1️⃣ Losango: 1-2-1, a bola passa pelos 4\n2️⃣ Goleiro-linha: 5 contra 4, achar o livre\n3️⃣ Passe e desmarque: tocou, sai da sombra do marcador\n4️⃣ Bola no pivô: ala toca no pivô e infiltra\n\nBola no chão: passe rasteiro é mais rápido.\n\nQual você testa primeiro? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer o método completo pra organizar seu time? Tá no link da bio.\n\n#futsal #futsaltatico #treinodefutsal #tatica #futsalbrasil"
+ },
+ {
+  "tema": "futsal",
+  "titulo": "4 treinos de finalização no futsal",
+  "spec": {
+   "hook1": {
+    "top": "4 TREINOS DE",
+    "big": [
+     "FINALIZAÇÃO"
+    ],
+    "bottom": "PRA FAZER MAIS GOL",
+    "extra": "CHUTE · TOQUE · REBOTE"
+   },
+   "hook2": {
+    "top": "CRIA E NÃO FAZ GOL?",
+    "big": [
+     "ISSO É",
+     "PRA VOCÊ"
+    ],
+    "stamp": "GOL ✓"
+   },
+   "cards": [
+    {
+     "title": [
+      "CHUTE DE",
+      "PRIMEIRA"
+     ],
+     "formula": [
+      "BOLA VEM DO LADO, BATE SEM DOMINAR"
+     ],
+     "reps": "× 10",
+     "bars": {
+      "tipo": "alt",
+      "n": 10,
+      "a": 0.85,
+      "r": 0.3
+     }
+    },
+    {
+     "title": [
+      "SEGUNDO",
+      "PAU"
+     ],
+     "formula": [
+      "ALA CRUZA RASTEIRO, ALA OPOSTO CHEGA"
+     ],
+     "reps": "× 8",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 0.8,
+      "r": 0.3
+     }
+    },
+    {
+     "title": [
+      "PIVÔ",
+      "GIRA"
+     ],
+     "formula": [
+      "RECEBE DE COSTAS, GIRA E CHUTA"
+     ],
+     "reps": "× 8",
+     "bars": {
+      "tipo": "alt",
+      "n": 8,
+      "a": 0.9,
+      "r": 0.3
+     }
+    },
+    {
+     "title": [
+      "REBOTE"
+     ],
+     "formula": [
+      "CHUTOU, SEGUE O LANCE"
+     ],
+     "reps": "× 10",
+     "bars": {
+      "tipo": "alt",
+      "n": 10,
+      "a": 0.75,
+      "r": 0.3
+     }
+    }
+   ],
+   "rule1": {
+    "top": "CHUTE",
+    "big": [
+     "NO CANTO"
+    ],
+    "color": "red",
+    "bottom": "FORÇA SEM DIREÇÃO É DEFESA",
+    "stamp": "MIRA"
+   },
+   "rule2": {
+    "top": "2× POR SEMANA",
+    "big": [
+     "1 JOGO"
+    ],
+    "color": "green",
+    "week": [
+     0,
+     1,
+     0,
+     1,
+     0,
+     2,
+     0
+    ]
+   },
+   "cta": {
+    "top": "QUAL É O",
+    "big": [
+     "SEU GOL?"
+    ]
+   }
+  },
+  "narracao": [
+   "[energetic] Quatro treinos de finalização no futsal.",
+   "[excited] Seu time cria e não faz gol? Isso é pra você.",
+   "Um: chute de primeira.",
+   "A bola vem do lado, bate sem dominar.",
+   "Dois: segundo pau.",
+   "Ala cruza rasteiro, o ala oposto chega.",
+   "Três: pivô gira.",
+   "Recebe de costas, gira e chuta.",
+   "Quatro: rebote.",
+   "Chutou, segue o lance.",
+   "Chute no canto. Força sem direção vira defesa.",
+   "Dois treinos por semana e um jogo.",
+   "[curious] Qual é o seu tipo de gol? Comenta o número."
+  ],
+  "legenda": "4 treinos de finalização no futsal 🥅\n\n1️⃣ Chute de primeira: a bola vem do lado, bate sem dominar\n2️⃣ Segundo pau: ala cruza rasteiro, o oposto chega\n3️⃣ Pivô gira: recebe de costas, gira e chuta\n4️⃣ Rebote: chutou, segue o lance\n\nChute no canto: força sem direção vira defesa.\n\nQual é o seu tipo de gol? Comenta o número 👇\nSalva pro próximo treino 📌\nQuer o método completo pra organizar seu time? Tá no link da bio.\n\n#futsal #futsaltatico #treinodefutsal #tatica #futsalbrasil"
+ }
+]

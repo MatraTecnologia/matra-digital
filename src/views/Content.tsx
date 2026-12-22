@@ -2,23 +2,26 @@ import React, { useState } from 'react';
 import { CheckCheck, RotateCcw, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useApp } from '../ui/ctx';
 import { Badge, Banner, Btn, Empty, Seg, Tabs, useOnce } from '../ui/kit';
+import { useServer } from '../server-client';
+import Instagram from './Instagram';
 import { useStore, update, ContentItem, me, audit } from '../store';
 import { makeScript } from '../lib/operation';
 import { addDays, dateBR, todaySP, weekday, dateShort } from '../lib/format';
 import { STATUS_LABEL, StatusBadge, ScriptDrawer, approve, GEN_LABEL } from './ContentShared';
 import { missingByPage } from '../lib/contentOps';
 
-type T = 'fila' | 'calendario' | 'biblioteca';
+type T = 'fila' | 'calendario' | 'biblioteca' | 'instagram';
 export default function Content() {
   const { params, setParams } = useApp();
   const tab = (params.tab as T) ?? 'fila';
   const [open, setOpen] = useState<string | null>(params.contentId ?? null);
   return <>
     <Banner tone="acc">Fluxo: equipe escolhe a oferta → Claude escreve → Muse produz → equipe revisa → agendamento → checkout confirma pedidos → Hermes mede → Claude recebe aprendizados. Texto em modo demonstração; vídeo e publicação indisponíveis (sem efeito real).</Banner>
-    <Tabs<T> value={tab} onChange={t => setParams({ ...params, tab: t })} tabs={[{ id: 'fila', label: 'Estúdio · fila de tarefas' }, { id: 'calendario', label: 'Calendário' }, { id: 'biblioteca', label: 'Biblioteca' }]} />
+    <Tabs<T> value={tab} onChange={t => setParams({ ...params, tab: t })} tabs={[{ id: 'fila', label: 'Estúdio · fila de tarefas' }, { id: 'calendario', label: 'Calendário' }, { id: 'biblioteca', label: 'Biblioteca' }, ...(useServer().mode === 'server' ? [{ id: 'instagram' as T, label: 'Instagram automático' }] : [])]} />
     {tab === 'fila' && <Queue onOpen={setOpen} />}
     {tab === 'calendario' && <Calendar onOpen={setOpen} pageFilter={params.productId} />}
     {tab === 'biblioteca' && <Library onOpen={setOpen} />}
+    {tab === 'instagram' && <Instagram />}
     <ScriptDrawer id={open} onClose={() => setOpen(null)} />
   </>;
 }

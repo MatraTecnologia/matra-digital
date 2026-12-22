@@ -8,16 +8,19 @@ import { api, loadStatus } from '../server-client';
 type Campo = { origem: 'vercel' | 'painel' | null; valor: string | null };
 type Status = { campos: Record<string, Campo>; atualizadoEm: string | null; atualizadoPor: string | null };
 type Def = { key: string; label: string; secret?: boolean; placeholder?: string; file?: boolean; select?: string[] };
-const GROUPS: { alvo: 'kiwify' | 'meta' | 'ga4'; titulo: string; campos: Def[]; passos: React.ReactNode; link: [string, string] }[] = [
+const GROUPS: { alvo: 'kiwify' | 'meta' | 'ga4' | 'elevenlabs'; titulo: string; campos: Def[]; passos: React.ReactNode; link: [string, string] }[] = [
   { alvo: 'kiwify', titulo: 'Kiwify (vendas)', link: ['https://dashboard.kiwify.com.br/apps', 'Abrir Apps da Kiwify'],
     passos: <ol><li>No painel da Kiwify, abra <b>Apps › API</b> e clique em <b>Criar API Key</b>.</li><li>Dê o nome "Matra Digital", marque <b>todos os endpoints</b> e crie.</li><li>Copie os três códigos para os campos ao lado.</li></ol>,
     campos: [{ key: 'KIWIFY_ACCOUNT_ID', label: 'ID da conta (account_id)' }, { key: 'KIWIFY_CLIENT_ID', label: 'ID do cliente (client_id)' }, { key: 'KIWIFY_CLIENT_SECRET', label: 'Segredo (client_secret)', secret: true }, { key: 'KIWIFY_AMOUNT_UNIT', label: 'Valores da API vêm em', select: ['centavos', 'reais'] }] },
   { alvo: 'meta', titulo: 'Gerenciador de Anúncios (Meta)', link: ['https://business.facebook.com/settings/system-users', 'Abrir usuários do sistema'],
-    passos: <ol><li>No Business Manager, abra <b>Configurações do negócio › Usuários do sistema</b> e crie (ou escolha) um usuário <b>Administrador</b>.</li><li>Em <b>Atribuir ativos</b>, dê acesso às contas de anúncio.</li><li>Clique em <b>Gerar token</b>, escolha o app, marque <code>ads_read</code> (e <code>ads_management</code> se for aprovar pausas e verbas pelo painel) e validade <b>Nunca</b>.</li><li>O ID da conta de anúncio é o número depois de <code>act=</code> na URL do Gerenciador de Anúncios.</li></ol>,
+    passos: <ol><li>No Business Manager, abra <b>Configurações do negócio › Usuários do sistema</b> e crie (ou escolha) um usuário <b>Administrador</b>.</li><li>Em <b>Atribuir ativos</b>, dê acesso às contas de anúncio.</li><li>Clique em <b>Gerar token</b>, escolha o app, marque <code>ads_read</code>, <code>instagram_basic</code>, <code>instagram_content_publish</code>, <code>pages_show_list</code> e <code>pages_read_engagement</code> (e <code>ads_management</code> se for aprovar pausas e verbas pelo painel) e validade <b>Nunca</b>.</li><li>O ID da conta de anúncio é o número depois de <code>act=</code> na URL do Gerenciador de Anúncios.</li></ol>,
     campos: [{ key: 'META_ACCESS_TOKEN', label: 'Token do usuário do sistema', secret: true }, { key: 'META_AD_ACCOUNT_IDS', label: 'Contas de anúncio (separe por vírgula)', placeholder: '123456789012345' }] },
   { alvo: 'ga4', titulo: 'Google Analytics 4 (Ao vivo)', link: ['https://console.cloud.google.com/iam-admin/serviceaccounts', 'Abrir contas de serviço'],
     passos: <ol><li>Use o arquivo <b>.json</b> da chave da conta de serviço que tem papel <b>Leitor</b> na propriedade.</li><li>O ID da propriedade fica em GA4 › Administrador › Detalhes da propriedade (só números).</li></ol>,
     campos: [{ key: 'GA4_PROPERTY_IDS', label: 'ID da propriedade', placeholder: '570219236' }, { key: 'GA4_SERVICE_ACCOUNT_JSON', label: 'Arquivo .json da conta de serviço', secret: true, file: true }] },
+  { alvo: 'elevenlabs', titulo: 'ElevenLabs (narração dos Reels)', link: ['https://elevenlabs.io/app/settings/api-keys', 'Abrir chaves de API'],
+    passos: <ol><li>No ElevenLabs, abra <b>Developers › API Keys</b> e clique em <b>Create API Key</b>.</li><li>Dê o nome "Matra Digital" e libere <b>Text to Speech</b> e <b>User (leitura)</b>.</li><li>Cada Reel gasta uns 550 créditos: 6 Reels por dia pedem um plano com cerca de 100 mil créditos por mês.</li></ol>,
+    campos: [{ key: 'ELEVENLABS_API_KEY', label: 'Chave de API', secret: true }] },
 ];
 
 export function Credentials() {
@@ -43,7 +46,7 @@ export function Credentials() {
   const test = async (alvo: string) => {
     try {
       const r = await api('integrations/test', { method: 'POST', body: JSON.stringify({ alvo }) });
-      const msg = alvo === 'kiwify' ? `Conectado. ${r.vendas30d} venda(s) nos últimos 30 dias.` : alvo === 'meta' ? r.contas.map((c: any) => c.erro ? `${c.conta}: ${c.erro}` : `${c.nome} (${c.moeda})`).join(' · ') : `Conectado. ${r.visitantesAgora} visitante(s) agora.${r.avisos?.length ? ' ' + r.avisos.join(' ') : ''}`;
+      const msg = alvo === 'kiwify' ? `Conectado. ${r.vendas30d} venda(s) nos últimos 30 dias.` : alvo === 'elevenlabs' ? `Conectado. ${r.restantes?.toLocaleString('pt-BR') ?? '?'} créditos restantes no plano ${r.plano ?? ''}.` : alvo === 'meta' ? r.contas.map((c: any) => c.erro ? `${c.conta}: ${c.erro}` : `${c.nome} (${c.moeda})`).join(' · ') : `Conectado. ${r.visitantesAgora} visitante(s) agora.${r.avisos?.length ? ' ' + r.avisos.join(' ') : ''}`;
       setTeste(t => ({ ...t, [alvo]: { ok: true, msg } }));
     } catch (e: any) { setTeste(t => ({ ...t, [alvo]: { ok: false, msg: e.message } })); }
   };
