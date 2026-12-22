@@ -6,6 +6,7 @@ import { kiwifyConfigured, syncSales, handleWebhook, registerWebhook } from './k
 import { metaConfigured, metaWriteEnabled, syncInsights, executeAction } from './meta';
 import { loadRealInput } from './data';
 import { loadScope, setProductScope, setCampaignScope } from './scope';
+import { igSync, igLastSync } from './instagram';
 import { handleMcp } from './mcp';
 import { liveSnapshot, liveStream } from './live';
 import { gaConfigured, gaProperties, gaCreds } from './ga4';
@@ -169,6 +170,17 @@ const routes: Record<string, Handler> = {
     await db()('update products set niche = $2, subcategory = $3, updated_at = now() where id = $1', [str(b.id, 64), str(b.niche, 80) || null, str(b.subcategory, 80) || null]);
     await audit(me.name, 'Classificar produto', str(b.id, 64), '', '', `${b.niche}/${b.subcategory}`, 'Real');
     return json({ ok: true });
+  },
+  'GET instagram/accounts': async req => {
+    await requireUser(req);
+    const contas = await db()('select id, username, name, page_name, followers, posts, picture, connected, automacao, horarios, tema, voice_id, updated_at from ig_accounts order by connected desc, username');
+    return json({ contas, ultimaSync: await igLastSync() });
+  },
+  'POST instagram/sync': async req => {
+    const me = await requireUser(req, 'configurar');
+    const d = await igSync();
+    await audit(me.name, 'Instagram: sincronizar contas', `${d.contas.length} conta(s)`, '', '', JSON.stringify({ faltam: d.faltam, erro: d.erro }).slice(0, 300), 'Real');
+    return json({ contas: d.contas.length, faltam: d.faltam, permissoes: d.permissoes, erro: d.erro, permErro: d.permErro, nomes: d.contas.map(c => '@' + c.username) });
   },
   'GET scope': async req => { await requireUser(req); const sc = await loadScope(); return json({ produtos: sc.produtos, campanhas: sc.campanhas }); },
   'PUT scope/product': async req => {

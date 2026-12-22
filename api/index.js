@@ -94,9 +94,9 @@ var Nn = T((lt) => {
 var Wn = T((Nt) => {
   h();
   Nt.read = function(r, e, t, n, i) {
-    var s, o, u = i * 8 - n - 1, c = (1 << u) - 1, l = c >> 1, f = -7, m = t ? i - 1 : 0, g = t ? -1 : 1, w = r[e + m];
-    for (m += g, s = w & (1 << -f) - 1, w >>= -f, f += u; f > 0; s = s * 256 + r[e + m], m += g, f -= 8) ;
-    for (o = s & (1 << -f) - 1, s >>= -f, f += n; f > 0; o = o * 256 + r[e + m], m += g, f -= 8) ;
+    var s, o, u = i * 8 - n - 1, c = (1 << u) - 1, l = c >> 1, f = -7, m = t ? i - 1 : 0, g2 = t ? -1 : 1, w = r[e + m];
+    for (m += g2, s = w & (1 << -f) - 1, w >>= -f, f += u; f > 0; s = s * 256 + r[e + m], m += g2, f -= 8) ;
+    for (o = s & (1 << -f) - 1, s >>= -f, f += n; f > 0; o = o * 256 + r[e + m], m += g2, f -= 8) ;
     if (s === 0) s = 1 - l;
     else {
       if (s === c) return o ? NaN : (w ? -1 : 1) * (1 / 0);
@@ -105,8 +105,8 @@ var Wn = T((Nt) => {
     return (w ? -1 : 1) * o * Math.pow(2, s - n);
   };
   Nt.write = function(r, e, t, n, i, s) {
-    var o, u, c, l = s * 8 - i - 1, f = (1 << l) - 1, m = f >> 1, g = i === 23 ? Math.pow(2, -24) - Math.pow(2, -77) : 0, w = n ? 0 : s - 1, S = n ? 1 : -1, k = e < 0 || e === 0 && 1 / e < 0 ? 1 : 0;
-    for (e = Math.abs(e), isNaN(e) || e === 1 / 0 ? (u = isNaN(e) ? 1 : 0, o = f) : (o = Math.floor(Math.log(e) / Math.LN2), e * (c = Math.pow(2, -o)) < 1 && (o--, c *= 2), o + m >= 1 ? e += g / c : e += g * Math.pow(2, 1 - m), e * c >= 2 && (o++, c /= 2), o + m >= f ? (u = 0, o = f) : o + m >= 1 ? (u = (e * c - 1) * Math.pow(2, i), o = o + m) : (u = e * Math.pow(2, m - 1) * Math.pow(2, i), o = 0)); i >= 8; r[t + w] = u & 255, w += S, u /= 256, i -= 8) ;
+    var o, u, c, l = s * 8 - i - 1, f = (1 << l) - 1, m = f >> 1, g2 = i === 23 ? Math.pow(2, -24) - Math.pow(2, -77) : 0, w = n ? 0 : s - 1, S = n ? 1 : -1, k = e < 0 || e === 0 && 1 / e < 0 ? 1 : 0;
+    for (e = Math.abs(e), isNaN(e) || e === 1 / 0 ? (u = isNaN(e) ? 1 : 0, o = f) : (o = Math.floor(Math.log(e) / Math.LN2), e * (c = Math.pow(2, -o)) < 1 && (o--, c *= 2), o + m >= 1 ? e += g2 / c : e += g2 * Math.pow(2, 1 - m), e * c >= 2 && (o++, c /= 2), o + m >= f ? (u = 0, o = f) : o + m >= 1 ? (u = (e * c - 1) * Math.pow(2, i), o = o + m) : (u = e * Math.pow(2, m - 1) * Math.pow(2, i), o = 0)); i >= 8; r[t + w] = u & 255, w += S, u /= 256, i -= 8) ;
     for (o = o << i | u, l += i; l > 0; r[t + w] = o & 255, w += S, o /= 256, l -= 8) ;
     r[t + w - S] |= k * 128;
   };
@@ -1799,8 +1799,8 @@ var Bi = T((Uf, Li) => {
       10
     ), c = parseInt(t[5], 10), l = parseInt(t[6], 10), f = t[7];
     f = f ? 1e3 * parseFloat(f) : 0;
-    var m, g = Ha(e);
-    return g != null ? (m = new Date(Date.UTC(i, s, o, u, c, l, f)), nr(i) && m.setUTCFullYear(i), g !== 0 && m.setTime(m.getTime() - g)) : (m = new Date(i, s, o, u, c, l, f), nr(i) && m.setFullYear(i)), m;
+    var m, g2 = Ha(e);
+    return g2 != null ? (m = new Date(Date.UTC(i, s, o, u, c, l, f)), nr(i) && m.setUTCFullYear(i), g2 !== 0 && m.setTime(m.getTime() - g2)) : (m = new Date(i, s, o, u, c, l, f), nr(i) && m.setFullYear(i)), m;
   }, "parseDate");
   function Wa(r) {
     var e = Qa.exec(r);
@@ -2077,14 +2077,14 @@ var es = T((th, Xi) => {
     for (var f = e + t >> 3, m = s + 1; m < f; m++) l = i(l, o(
       r[m]
     ), 8);
-    var g = (e + t) % 8;
-    return g > 0 && (l = i(l, o(r[f]) >> 8 - g, g)), l;
+    var g2 = (e + t) % 8;
+    return g2 > 0 && (l = i(l, o(r[f]) >> 8 - g2, g2)), l;
   }, "parseBits"), Ji = a(function(r, e, t) {
     var n = Math.pow(2, t - 1) - 1, i = B2(r, 1), s = B2(r, t, 1);
     if (s === 0) return 0;
     var o = 1, u = a(function(l, f, m) {
       l === 0 && (l = 1);
-      for (var g = 1; g <= m; g++) o /= 2, (f & 1 << m - g) > 0 && (l += o);
+      for (var g2 = 1; g2 <= m; g2++) o /= 2, (f & 1 << m - g2) > 0 && (l += o);
       return l;
     }, "parsePrecisionBits"), c = B2(r, e, t + 1, false, u);
     return s == Math.pow(
@@ -2141,12 +2141,12 @@ var es = T((th, Xi) => {
         if (l == 25) return m = r.toString(this.encoding, i >> 3, (i += f << 3) >> 3), m;
         console.log("ERROR: ElementType not implemented: " + l);
       }, "parseElement"), c = a(function(l, f) {
-        var m = [], g;
+        var m = [], g2;
         if (l.length > 1) {
           var w = l.shift();
-          for (g = 0; g < w; g++) m[g] = c(l, f);
+          for (g2 = 0; g2 < w; g2++) m[g2] = c(l, f);
           l.unshift(w);
-        } else for (g = 0; g < l[0]; g++) m[g] = u(f);
+        } else for (g2 = 0; g2 < l[0]; g2++) m[g2] = u(f);
         return m;
       }, "parse");
       return c(s, n);
@@ -2345,21 +2345,21 @@ function Xe(r) {
     2756734187,
     3204031479,
     3329325298
-  ], g = a((I, C) => I >>> C | I << 32 - C, "rrot"), w = new Uint32Array(64), S = new Uint8Array(64), k = a(() => {
+  ], g2 = a((I, C) => I >>> C | I << 32 - C, "rrot"), w = new Uint32Array(64), S = new Uint8Array(64), k = a(() => {
     for (let R = 0, $ = 0; R < 16; R++, $ += 4) w[R] = S[$] << 24 | S[$ + 1] << 16 | S[$ + 2] << 8 | S[$ + 3];
     for (let R = 16; R < 64; R++) {
-      let $ = g(w[R - 15], 7) ^ g(w[R - 15], 18) ^ w[R - 15] >>> 3, Ee = g(
+      let $ = g2(w[R - 15], 7) ^ g2(w[R - 15], 18) ^ w[R - 15] >>> 3, Ee = g2(
         w[R - 2],
         17
-      ) ^ g(w[R - 2], 19) ^ w[R - 2] >>> 10;
+      ) ^ g2(w[R - 2], 19) ^ w[R - 2] >>> 10;
       w[R] = w[R - 16] + $ + w[R - 7] + Ee | 0;
     }
     let I = e, C = t, re = n, ne = i, j = s, oe = o, ae = u, me = c;
     for (let R = 0; R < 64; R++) {
-      let $ = g(j, 6) ^ g(j, 11) ^ g(j, 25), Ee = j & oe ^ ~j & ae, ue = me + $ + Ee + m[R] + w[R] | 0, Te = g(I, 2) ^ g(
+      let $ = g2(j, 6) ^ g2(j, 11) ^ g2(j, 25), Ee = j & oe ^ ~j & ae, ue = me + $ + Ee + m[R] + w[R] | 0, Te = g2(I, 2) ^ g2(
         I,
         13
-      ) ^ g(I, 22), ce = I & C ^ I & re ^ C & re, G = Te + ce | 0;
+      ) ^ g2(I, 22), ce = I & C ^ I & re ^ C & re, G = Te + ce | 0;
       me = ae, ae = oe, oe = j, j = ne + ue | 0, ne = re, re = C, C = I, I = ue + G | 0;
     }
     e = e + I | 0, t = t + C | 0, n = n + re | 0, i = i + ne | 0, s = s + j | 0, o = o + oe | 0, u = u + ae | 0, c = c + me | 0, f = 0;
@@ -2703,7 +2703,7 @@ var xs = T((qh, bs) => {
     } else throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: server nonce does not start with client nonce");
     var i = d.from(n.salt, "base64"), s = Ju(e, i, n.iteration), o = Oe(s, "Client Key"), u = Zu(
       o
-    ), c = "n=*,r=" + r.clientNonce, l = "r=" + n.nonce + ",s=" + n.salt + ",i=" + n.iteration, f = "c=biws,r=" + n.nonce, m = c + "," + l + "," + f, g = Oe(u, m), w = ws(o, g), S = w.toString("base64"), k = Oe(s, "Server Key"), Q = Oe(k, m);
+    ), c = "n=*,r=" + r.clientNonce, l = "r=" + n.nonce + ",s=" + n.salt + ",i=" + n.iteration, f = "c=biws,r=" + n.nonce, m = c + "," + l + "," + f, g2 = Oe(u, m), w = ws(o, g2), S = w.toString("base64"), k = Oe(s, "Server Key"), Q = Oe(k, m);
     r.message = "SASLResponse", r.serverSignature = Q.toString("base64"), r.response = f + ",p=" + S;
   }
   a(Gu, "continueSession");
@@ -2966,8 +2966,8 @@ var Ps = T((Xh, ye) => {
   var gc = ye.exports.parseLine = function(r) {
     if (r.length < 11 || r.match(/^\s+#/)) return null;
     for (var e = "", t = "", n = 0, i = 0, s = 0, o = {}, u = false, c = a(
-      function(f, m, g) {
-        var w = r.substring(m, g);
+      function(f, m, g2) {
+        var w = r.substring(m, g2);
         Object.hasOwnProperty.call(y.env, "PGPASS_NO_DEESCAPE") || (w = w.replace(/\\([:\\])/g, "$1")), o[Ue[f]] = w;
       },
       "addToObj"
@@ -3028,7 +3028,7 @@ se(Ms, { parse: () => xc });
 function xc(r, e = false) {
   let { protocol: t } = new URL(r), n = "http:" + r.substring(
     t.length
-  ), { username: i, password: s, host: o, hostname: u, port: c, pathname: l, search: f, searchParams: m, hash: g } = new URL(
+  ), { username: i, password: s, host: o, hostname: u, port: c, pathname: l, search: f, searchParams: m, hash: g2 } = new URL(
     n
   );
   s = decodeURIComponent(s), i = decodeURIComponent(i), l = decodeURIComponent(l);
@@ -3045,7 +3045,7 @@ function xc(r, e = false) {
     pathname: l,
     search: f,
     query: S,
-    hash: g
+    hash: g2
   };
 }
 var ks = K(() => {
@@ -4245,7 +4245,7 @@ var uo = T((jp, ao) => {
         "Client was passed a null or undefined query"
       );
       return typeof e.submit == "function" ? (o = e.query_timeout || this.connectionParameters.query_timeout, s = i = e, typeof t == "function" && (i.callback = i.callback || t)) : (o = this.connectionParameters.query_timeout, i = new oo(e, t, n), i.callback || (s = new this._Promise((l, f) => {
-        i.callback = (m, g) => m ? f(m) : l(g);
+        i.callback = (m, g2) => m ? f(m) : l(g2);
       }))), o && (c = i.callback, u = setTimeout(() => {
         var l = new Error("Query read timeout");
         y.nextTick(
@@ -4821,11 +4821,11 @@ function Aa(r, { alphabet: e, scratchArr: t } = {}) {
     r.buffer,
     r.byteOffset,
     s
-  ), c = new Uint32Array(o.buffer, o.byteOffset, i), l = e === "upper" ? yt : He, f = 0, m = 0, g;
+  ), c = new Uint32Array(o.buffer, o.byteOffset, i), l = e === "upper" ? yt : He, f = 0, m = 0, g2;
   if (ui)
-    for (; f < s; ) g = u[f++], c[m++] = l[g >>> 8 & 255] << 16 | l[g & 255], c[m++] = l[g >>> 24] << 16 | l[g >>> 16 & 255];
+    for (; f < s; ) g2 = u[f++], c[m++] = l[g2 >>> 8 & 255] << 16 | l[g2 & 255], c[m++] = l[g2 >>> 24] << 16 | l[g2 >>> 16 & 255];
   else for (; f < s; )
-    g = u[f++], c[m++] = l[g >>> 24] << 16 | l[g >>> 16 & 255], c[m++] = l[g >>> 8 & 255] << 16 | l[g & 255];
+    g2 = u[f++], c[m++] = l[g2 >>> 24] << 16 | l[g2 >>> 16 & 255], c[m++] = l[g2 >>> 8 & 255] << 16 | l[g2 & 255];
   for (f <<= 2; f < n; ) o[f] = l[r[f++]];
   return Sa.decode(o.subarray(0, n));
 }
@@ -5047,27 +5047,27 @@ function ys(r, e = {}) {
     authToken: c,
     disableWarningInBrowsers: l
   } = e;
-  function f(g, ...w) {
-    if (!(Array.isArray(g) && Array.isArray(g.raw) && Array.isArray(w))) throw new Error('This function can now be called only as a tagged-template function: sql`SELECT ${value}`, not sql("SELECT $1", [value], options). For a conventional function call with value placeholders ($1, $2, etc.), use sql.query("SELECT $1", [value], options).');
-    return new xe(m, new je(g, w));
+  function f(g2, ...w) {
+    if (!(Array.isArray(g2) && Array.isArray(g2.raw) && Array.isArray(w))) throw new Error('This function can now be called only as a tagged-template function: sql`SELECT ${value}`, not sql("SELECT $1", [value], options). For a conventional function call with value placeholders ($1, $2, etc.), use sql.query("SELECT $1", [value], options).');
+    return new xe(m, new je(g2, w));
   }
-  a(f, "templateFn"), f.query = (g, w, S) => new xe(
+  a(f, "templateFn"), f.query = (g2, w, S) => new xe(
     m,
-    { query: g, params: w ?? [] },
+    { query: g2, params: w ?? [] },
     S
-  ), f.unsafe = (g) => new $e(g), f.transaction = async (g, w) => {
-    if (typeof g == "function" && (g = g(f)), !Array.isArray(g)) throw new Error(cs);
-    g.forEach((Q) => {
+  ), f.unsafe = (g2) => new $e(g2), f.transaction = async (g2, w) => {
+    if (typeof g2 == "function" && (g2 = g2(f)), !Array.isArray(g2)) throw new Error(cs);
+    g2.forEach((Q) => {
       if (!(Q instanceof xe)) throw new Error(cs);
     });
-    let S = g.map((Q) => Q.queryData), k = g.map((Q) => Q.opts ?? {});
+    let S = g2.map((Q) => Q.queryData), k = g2.map((Q) => Q.opts ?? {});
     return m(S, k, w);
   };
-  async function m(g, w, S) {
+  async function m(g2, w, S) {
     let {
       fetchEndpoint: k,
       fetchFunction: Q
-    } = de, he = Array.isArray(g) ? { queries: g.map((G) => fs(G)) } : fs(g), I = i ?? {}, C = t ?? false, re = n ?? false, ne = s, j = o, oe = u;
+    } = de, he = Array.isArray(g2) ? { queries: g2.map((G) => fs(G)) } : fs(g2), I = i ?? {}, C = t ?? false, re = n ?? false, ne = s, j = o, oe = u;
     S !== void 0 && (S.fetchOptions !== void 0 && (I = { ...I, ...S.fetchOptions }), S.arrayMode !== void 0 && (C = S.arrayMode), S.fullResults !== void 0 && (re = S.fullResults), S.isolationLevel !== void 0 && (ne = S.isolationLevel), S.readOnly !== void 0 && (j = S.readOnly), S.deferrable !== void 0 && (oe = S.deferrable)), w !== void 0 && !Array.isArray(
       w
     ) && w.fetchOptions !== void 0 && (I = { ...I, ...w.fetchOptions });
@@ -5082,7 +5082,7 @@ function ys(r, e = {}) {
       "Neon-Raw-Text-Output": "true",
       "Neon-Array-Mode": "true"
     }, Te = await Hu(ae);
-    Te && (ue.Authorization = `Bearer ${Te}`), Array.isArray(g) && (ne !== void 0 && (ue["Neon-Batch-Isolation-Level"] = ne), j !== void 0 && (ue["Neon-Batch-Read-Only"] = String(j)), oe !== void 0 && (ue["Neon-Batch-Deferrable"] = String(
+    Te && (ue.Authorization = `Bearer ${Te}`), Array.isArray(g2) && (ne !== void 0 && (ue["Neon-Batch-Isolation-Level"] = ne), j !== void 0 && (ue["Neon-Batch-Read-Only"] = String(j)), oe !== void 0 && (ue["Neon-Batch-Deferrable"] = String(
       oe
     ))), l || de.disableWarningInBrowsers || gt();
     let ce;
@@ -5094,7 +5094,7 @@ function ys(r, e = {}) {
     }
     if (ce.ok) {
       let G = await ce.json();
-      if (Array.isArray(g)) {
+      if (Array.isArray(g2)) {
         let q = G.results;
         if (!Array.isArray(q)) throw new N(
           "Neon internal error: unexpected result format"
@@ -5171,8 +5171,8 @@ var kn = class kn2 extends Co.Client {
     let l = this.connection;
     if (u && l.on("connect", () => l.stream.emit("data", "S")), c) {
       l.removeAllListeners("authenticationCleartextPassword"), l.removeAllListeners("readyForQuery"), l.once("readyForQuery", () => l.on("readyForQuery", this._handleReadyForQuery.bind(this)));
-      let f = this.password, m = Promise.resolve(typeof f == "function" ? f() : f), g = this.ssl ? "sslconnect" : "connect";
-      l.on(g, () => {
+      let f = this.password, m = Promise.resolve(typeof f == "function" ? f() : f), g2 = this.ssl ? "sslconnect" : "connect";
+      l.on(g2, () => {
         this.neonConfig.disableWarningInBrowsers || gt(), m.then((w) => {
           this.password = w, this._handleAuthCleartextPassword(), this._handleReadyForQuery();
         }).catch(
@@ -5199,7 +5199,7 @@ var kn = class kn2 extends Co.Client {
       i.clientNonce
     )) throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: server nonce does not start with client nonce");
     if (c.length === i.clientNonce.length) throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: server nonce is too short");
-    let m = parseInt(f, 10), g = d.from(l, "base64"), w = new TextEncoder(), S = w.encode(s), k = await n.importKey("raw", S, { name: "HMAC", hash: { name: "SHA-256" } }, false, ["sign"]), Q = new Uint8Array(await n.sign("HMAC", k, d.concat([g, d.from([0, 0, 0, 1])]))), he = Q;
+    let m = parseInt(f, 10), g2 = d.from(l, "base64"), w = new TextEncoder(), S = w.encode(s), k = await n.importKey("raw", S, { name: "HMAC", hash: { name: "SHA-256" } }, false, ["sign"]), Q = new Uint8Array(await n.sign("HMAC", k, d.concat([g2, d.from([0, 0, 0, 1])]))), he = Q;
     for (var I = 0; I < m - 1; I++) Q = new Uint8Array(await n.sign("HMAC", k, Q)), he = d.from(he.map((J, ie) => he[ie] ^ Q[ie]));
     let C = he, re = await n.importKey("raw", C, { name: "HMAC", hash: { name: "SHA-256" } }, false, ["sign"]), ne = new Uint8Array(await n.sign("HMAC", re, w.encode("Client Key"))), j = await n.digest("SHA-256", ne), oe = "n=*,r=" + i.clientNonce, ae = "r=" + c + ",s=" + l + ",i=" + m, me = "c=biws,r=" + c, R = oe + "," + ae + "," + me, $ = await n.importKey("raw", j, { name: "HMAC", hash: { name: "SHA-256" } }, false, ["sign"]);
     var Ee = new Uint8Array(await n.sign("HMAC", $, w.encode(R))), ue = d.from(ne.map((J, ie) => ne[ie] ^ Ee[ie])), Te = ue.toString("base64");
@@ -5329,7 +5329,12 @@ var SCHEMA = [
   `create table if not exists audit (id bigserial primary key, ts timestamptz not null default now(), author text not null, action text not null, target text, reason text, before text, after text, effect text)`,
   `alter table products add column if not exists included boolean`,
   `alter table products add column if not exists operation text`,
-  `alter table campaign_settings add column if not exists included boolean`
+  `alter table campaign_settings add column if not exists included boolean`,
+  `create table if not exists ig_accounts (id text primary key, username text not null, name text, page_id text, page_name text, followers int, posts int, picture text, connected boolean not null default true, automacao boolean not null default false, horarios text[] not null default '{09:00,18:30}', tema jsonb not null default '{}', voice_id text, updated_at timestamptz not null default now())`,
+  `create table if not exists ig_pautas (id text primary key, account_id text, formato text not null default '4-treinos', titulo text not null, spec jsonb not null, narracao jsonb not null, legenda text not null, usada_em timestamptz, origem text not null default 'banco', created_at timestamptz not null default now())`,
+  `create table if not exists ig_posts (id text primary key, account_id text not null, pauta_id text, formato text not null default '4-treinos', titulo text not null, spec jsonb not null, narracao jsonb not null, legenda text not null, agendado_para timestamptz not null, status text not null default 'fila', video_url text, capa_url text, container_id text, media_id text, permalink text, erro text, tentativas int not null default 0, claimed_at timestamptz, publicado_em timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
+  `create index if not exists ig_posts_status_idx on ig_posts (status, agendado_para)`,
+  `create unique index if not exists ig_posts_slot_idx on ig_posts (account_id, agendado_para)`
 ];
 var schemaReady = null;
 function ensureSchema() {
@@ -6207,6 +6212,67 @@ async function loadRealInput(days = 120) {
   };
 }
 
+// server/instagram.ts
+var ver2 = () => process.env.META_API_VERSION || "v26.0";
+var REQUIRED = ["instagram_basic", "instagram_content_publish"];
+async function g(path, params = {}, method = "GET", f = fetch) {
+  const token3 = process.env.META_ACCESS_TOKEN;
+  if (!token3) throw new HttpError(503, "Token da Meta n\xE3o configurado (Configura\xE7\xF5es \u203A Integra\xE7\xF5es)");
+  const base = path.startsWith("https://") ? path : `https://graph.facebook.com/${ver2()}/${path}`;
+  const q = new URLSearchParams({ ...params, access_token: token3 });
+  const r = method === "GET" ? await f(path.startsWith("https://") ? base : `${base}?${q}`) : await f(base, { method: "POST", body: q });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) {
+    const e = new HttpError(502, `Instagram: ${j.error?.error_user_msg || j.error?.message || r.status}`);
+    e.code = j.error?.code;
+    e.subcode = j.error?.error_subcode;
+    throw e;
+  }
+  return j;
+}
+async function igDiscover(f = fetch) {
+  let granted = [];
+  let permErro = null;
+  try {
+    const p = await g("me/permissions", {}, "GET", f);
+    granted = (p.data ?? []).filter((x2) => x2.status === "granted").map((x2) => x2.permission);
+  } catch (e) {
+    permErro = e.message;
+  }
+  const contas = [];
+  let erro = null;
+  try {
+    let j = await g("me/accounts", { fields: "id,name,instagram_business_account{id,username,name,profile_picture_url,followers_count,media_count}", limit: "100" }, "GET", f);
+    for (let i = 0; i < 20; i++) {
+      for (const pg of j.data ?? []) {
+        const ig = pg.instagram_business_account;
+        if (ig?.id) contas.push({ id: String(ig.id), username: ig.username ?? "", name: ig.name ?? null, pageId: String(pg.id), pageName: pg.name ?? "", followers: ig.followers_count ?? null, posts: ig.media_count ?? null, picture: ig.profile_picture_url ?? null });
+      }
+      if (!j.paging?.next) break;
+      j = await g(j.paging.next, {}, "GET", f);
+    }
+  } catch (e) {
+    erro = e.message;
+  }
+  const faltam = permErro ? [] : REQUIRED.filter((s) => !granted.includes(s));
+  return { permissoes: granted, faltam, permErro, contas, erro };
+}
+async function igSync(f = fetch) {
+  const d2 = await igDiscover(f);
+  if (!d2.erro) {
+    const ids = d2.contas.map((c) => c.id);
+    for (const c of d2.contas) await db()(
+      `insert into ig_accounts (id, username, name, page_id, page_name, followers, posts, picture, connected, updated_at) values ($1,$2,$3,$4,$5,$6,$7,$8,true,now())
+      on conflict (id) do update set username = excluded.username, name = excluded.name, page_id = excluded.page_id, page_name = excluded.page_name, followers = excluded.followers, posts = excluded.posts, picture = excluded.picture, connected = true, updated_at = now()`,
+      [c.id, c.username, c.name, c.pageId, c.pageName, c.followers, c.posts, c.picture]
+    );
+    await db()("update ig_accounts set connected = false, updated_at = now() where not (id = any($1))", [ids]);
+    await kvSet("ig_last_sync", { at: (/* @__PURE__ */ new Date()).toISOString(), faltam: d2.faltam, permissoes: d2.permissoes });
+  }
+  return d2;
+}
+var igLastSync = () => kvGet("ig_last_sync");
+
 // server/mcp.ts
 import { randomUUID } from "node:crypto";
 
@@ -6318,7 +6384,7 @@ function emptyAgg() {
 function aggregate(orders, spend, f, groupBy) {
   const total = emptyAgg();
   const groups = /* @__PURE__ */ new Map();
-  const g = (k) => {
+  const g2 = (k) => {
     if (!groups.has(k)) groups.set(k, emptyAgg());
     return groups.get(k);
   };
@@ -6326,7 +6392,7 @@ function aggregate(orders, spend, f, groupBy) {
     if (s.date < f.from || s.date > f.to) continue;
     if (f.campaignIds && !f.campaignIds.has(s.campaignId)) continue;
     total.G += s.cents;
-    if (groupBy) g(groupBy({ campaignId: s.campaignId, adsetId: s.adsetId, adId: s.adId, ts: "", source: "utm", productId: "" })).G += s.cents;
+    if (groupBy) g2(groupBy({ campaignId: s.campaignId, adsetId: s.adsetId, adId: s.adId, ts: "", source: "utm", productId: "" })).G += s.cents;
   }
   for (const o of orders) {
     if (o.status !== "aprovado" || o.date < f.from || o.date > f.to) continue;
@@ -6345,7 +6411,7 @@ function aggregate(orders, spend, f, groupBy) {
       total.Rentrada += netMain(o);
       total.Radicional += netBump(o);
       if (groupBy) {
-        const x2 = g(groupBy(a2.claim));
+        const x2 = g2(groupBy(a2.claim));
         x2.R += v2;
         x2.N += 1;
         x2.T += v2;
@@ -6420,12 +6486,12 @@ function campaignRows(f) {
   const { groups } = aggregate(orders, spend, { from: f.from, to: f.to, campaignIds: cs2 }, (c) => c.campaignId);
   const life = aggregate(orders, spend, { from: ds2().start, to: ds2().end, campaignIds: cs2 }, (c) => c.campaignId).groups;
   return ds2().campaigns.filter((c) => cs2.has(c.id)).map((c) => {
-    const g = groups.get(c.id) ?? { G: 0, R: 0, N: 0, T: 0 };
+    const g2 = groups.get(c.id) ?? { G: 0, R: 0, N: 0, T: 0 };
     const lv = life.get(c.id) ?? { G: 0, R: 0 };
     const inicio = addDays(ds2().start, c.startOffset);
     const diasVeiculacao = spend.filter((s) => s.campaignId === c.id && s.date >= f.from && s.date <= f.to && s.adId === c.adsets[0].ads[0].id).length;
     const maduro = daysBetween(inicio, f.to) + 1 >= 7 && diasVeiculacao >= 3;
-    const m = metrics(g.G, g.R, g.N);
+    const m = metrics(g2.G, g2.R, g2.N);
     return { id: c.id, nome: c.nome, productId: c.productId, produto: dsProduct(c.productId)?.nome ?? c.productId, pageId: c.pageId, m, maduro, diasVeiculacao, decisao: decisao(m, maduro), limite: c.limitePerdaCents, saldoVida: lv.R - lv.G, inicio };
   });
 }
@@ -6435,10 +6501,10 @@ function adRows(campaignId, f) {
   const { groups } = aggregate(orders, spend, { from: f.from, to: f.to, campaignIds: /* @__PURE__ */ new Set([campaignId]) }, (c2) => c2.adId ?? "");
   const c = dsCampaign(campaignId);
   return c.adsets.flatMap((s) => s.ads.map((a2) => {
-    const g = groups.get(a2.id) ?? { G: 0, R: 0, N: 0 };
+    const g2 = groups.get(a2.id) ?? { G: 0, R: 0, N: 0 };
     const rows2 = spend.filter((x2) => x2.adId === a2.id && x2.date >= f.from && x2.date <= f.to);
     const fun = rows2.reduce((acc, x2) => ({ imp: acc.imp + x2.impressions, clicks: acc.clicks + x2.clicks, visits: acc.visits + x2.visits, initiated: acc.initiated + x2.initiated }), { imp: 0, clicks: 0, visits: 0, initiated: 0 });
-    return { adset: s, ad: a2, m: metrics(g.G, g.R, g.N), fun };
+    return { adset: s, ad: a2, m: metrics(g2.G, g2.R, g2.N), fun };
   }));
 }
 var MIN_COBERTURA = 0.6;
@@ -6584,8 +6650,8 @@ function geocodeBuyer(city, state, country) {
   if (byCity?.precision === "cidade") return byCity;
   const cap = cc === "BR" && state ? UF_CAPITAL[state.trim().toUpperCase()] : void 0;
   if (cap) {
-    const g = geocode("BR", cap);
-    if (g) return { ...g, precision: "pais" };
+    const g2 = geocode("BR", cap);
+    if (g2) return { ...g2, precision: "pais" };
   }
   return geocode(cc, null);
 }
@@ -6664,16 +6730,16 @@ async function gaLive(f = fetch, opts = {}) {
         return null;
       }
     };
-    const [g, m, e, pg] = await Promise.all([
+    const [g2, m, e, pg] = await Promise.all([
       q("local", "runRealtimeReport", { dimensions: [{ name: "countryId" }, { name: "country" }, { name: "city" }, { name: "deviceCategory" }], metrics: [{ name: "activeUsers" }], limit: "2000", metricAggregations: ["TOTAL"] }),
       q("por minuto", "runRealtimeReport", { dimensions: [{ name: "minutesAgo" }], metrics: [{ name: "activeUsers" }], limit: "30" }),
       // No tempo real, eventName só combina com eventCount; páginas vêm de unifiedScreenName + screenPageViews.
       q("eventos", "runRealtimeReport", { dimensions: [{ name: "eventName" }], metrics: [{ name: "eventCount" }], limit: "200" }),
       q("p\xE1ginas", "runRealtimeReport", { dimensions: [{ name: "unifiedScreenName" }], metrics: [{ name: "screenPageViews" }], limit: "200" })
     ]);
-    if (g) {
-      out.activeUsers += Number(g.totals?.[0]?.metricValues?.[0]?.value) || rows(g).reduce((a2, r) => a2 + r.m[0], 0);
-      for (const r of rows(g)) {
+    if (g2) {
+      out.activeUsers += Number(g2.totals?.[0]?.metricValues?.[0]?.value) || rows(g2).reduce((a2, r) => a2 + r.m[0], 0);
+      for (const r of rows(g2)) {
         const [cc, country, city, device] = r.d;
         const u = r.m[0];
         dev.set(device || "desconhecido", (dev.get(device || "desconhecido") ?? 0) + u);
@@ -6775,7 +6841,7 @@ async function liveSnapshot(now = /* @__PURE__ */ new Date(), opts = {}) {
   const iso = (v2) => v2 instanceof Date ? v2.toISOString() : v2 ?? null;
   const orders = rows2.map((o) => {
     const st = mapStatus(o.status, o.payment_method);
-    const g = geocodeBuyer(o.buyer_city, o.buyer_state, o.buyer_country);
+    const g2 = geocodeBuyer(o.buyer_city, o.buyer_state, o.buyer_country);
     return {
       id: o.order_id,
       bump: !!o.parent_order_id,
@@ -6786,9 +6852,9 @@ async function liveSnapshot(now = /* @__PURE__ */ new Date(), opts = {}) {
       canal: channelOf(o),
       cidade: o.buyer_city,
       uf: o.buyer_state,
-      lat: g?.lat ?? null,
-      lon: g?.lon ?? null,
-      precisao: g?.precision ?? null
+      lat: g2?.lat ?? null,
+      lon: g2?.lon ?? null,
+      precisao: g2?.precision ?? null
     };
   });
   const ap = orders.filter((o) => o.status === "aprovado");
@@ -7379,9 +7445,9 @@ var routes = {
       } else if (alvo === "ga4") {
         if (!gaConfigured()) throw new HttpError(400, "Envie o arquivo .json da conta de servi\xE7o e o ID da propriedade");
         await resetGaToken();
-        const g = await gaLive(fetch);
-        if (g.errors.length && !g.activeUsers) throw new HttpError(502, g.errors[0]);
-        r = { visitantesAgora: g.activeUsers, propriedades: g.properties, avisos: g.errors };
+        const g2 = await gaLive(fetch);
+        if (g2.errors.length && !g2.activeUsers) throw new HttpError(502, g2.errors[0]);
+        r = { visitantesAgora: g2.activeUsers, propriedades: g2.properties, avisos: g2.errors };
       } else throw new HttpError(400, "Alvo inv\xE1lido");
       await audit(me.name, `Testar conex\xE3o ${alvo}`, alvo, "", "", "", "OK");
       return json({ ok: true, ...r });
@@ -7411,6 +7477,17 @@ var routes = {
     await db()("update products set niche = $2, subcategory = $3, updated_at = now() where id = $1", [str(b2.id, 64), str(b2.niche, 80) || null, str(b2.subcategory, 80) || null]);
     await audit(me.name, "Classificar produto", str(b2.id, 64), "", "", `${b2.niche}/${b2.subcategory}`, "Real");
     return json({ ok: true });
+  },
+  "GET instagram/accounts": async (req) => {
+    await requireUser(req);
+    const contas = await db()("select id, username, name, page_name, followers, posts, picture, connected, automacao, horarios, tema, voice_id, updated_at from ig_accounts order by connected desc, username");
+    return json({ contas, ultimaSync: await igLastSync() });
+  },
+  "POST instagram/sync": async (req) => {
+    const me = await requireUser(req, "configurar");
+    const d2 = await igSync();
+    await audit(me.name, "Instagram: sincronizar contas", `${d2.contas.length} conta(s)`, "", "", JSON.stringify({ faltam: d2.faltam, erro: d2.erro }).slice(0, 300), "Real");
+    return json({ contas: d2.contas.length, faltam: d2.faltam, permissoes: d2.permissoes, erro: d2.erro, permErro: d2.permErro, nomes: d2.contas.map((c) => "@" + c.username) });
   },
   "GET scope": async (req) => {
     await requireUser(req);

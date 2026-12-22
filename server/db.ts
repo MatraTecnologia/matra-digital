@@ -37,6 +37,11 @@ export const SCHEMA = [
   `alter table products add column if not exists included boolean`,
   `alter table products add column if not exists operation text`,
   `alter table campaign_settings add column if not exists included boolean`,
+  `create table if not exists ig_accounts (id text primary key, username text not null, name text, page_id text, page_name text, followers int, posts int, picture text, connected boolean not null default true, automacao boolean not null default false, horarios text[] not null default '{09:00,18:30}', tema jsonb not null default '{}', voice_id text, updated_at timestamptz not null default now())`,
+  `create table if not exists ig_pautas (id text primary key, account_id text, formato text not null default '4-treinos', titulo text not null, spec jsonb not null, narracao jsonb not null, legenda text not null, usada_em timestamptz, origem text not null default 'banco', created_at timestamptz not null default now())`,
+  `create table if not exists ig_posts (id text primary key, account_id text not null, pauta_id text, formato text not null default '4-treinos', titulo text not null, spec jsonb not null, narracao jsonb not null, legenda text not null, agendado_para timestamptz not null, status text not null default 'fila', video_url text, capa_url text, container_id text, media_id text, permalink text, erro text, tentativas int not null default 0, claimed_at timestamptz, publicado_em timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
+  `create index if not exists ig_posts_status_idx on ig_posts (status, agendado_para)`,
+  `create unique index if not exists ig_posts_slot_idx on ig_posts (account_id, agendado_para)`,
 ];
 let schemaReady: Promise<void> | null = null;
 export function ensureSchema() {
